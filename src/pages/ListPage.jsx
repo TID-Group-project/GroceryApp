@@ -12,28 +12,42 @@ import Stack from "@mui/material/Stack";
 import { loadList } from "../services/listService";
 import {
   loadItems,
+  loadHistory,
   addItem,
   deleteItem,
   setDone,
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
+import { getListMembers } from "../services/memberService";
+import { getCurrentUser } from "../services/authService";
+import SharedWithBar from "../components/list/SharedWithBar";
 
 function ListPage() {
   const navigate = useNavigate();
   const { listId } = useParams(); // from the address: /lists/:listId
 
   const [list, setList] = useState(null); // Parse List object
-  const [items, setItems] = useState([]); // plain objects from itemService
+  const [items, setItems] = useState([]); // items on the list
+  const [history, setHistory] = useState([]); // every name used in THIS list
+  const [members, setMembers] = useState([]); // people on this list (owner included)
   const [error, setError] = useState("");
 
-  // Load the list and its items when the page opens (or the list changes)
+  // Load the list, its items and its history when the page opens
   useEffect(() => {
     async function load() {
       try {
         const loadedList = await loadList(listId);
+        // the three requests run at the same time
+        const [loadedItems, loadedHistory, loadedMembers] = await Promise.all([
+          loadItems(loadedList),
+          loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
+          getListMembers(listId).catch(() => []), // no members is not a reason to fail
+        ]);
         setList(loadedList);
-        setItems(await loadItems(loadedList));
+        setItems(loadedItems);
+        setHistory(loadedHistory);
+        setMembers(loadedMembers);
       } catch {
         // no such list, or its ACL does not let me read it
         setError("Could not load this list. Try again.");
@@ -46,7 +60,18 @@ function ListPage() {
     setError("");
     try {
       const item = await addItem(list, name);
-      setItems((current) => [...current, item]); // newest item at the bottom
+      setItems(
+        (current) =>
+          current.some((i) => i.id === item.id)
+            ? current.map((i) => (i.id === item.id ? item : i)) // it was already here
+            : [...current, item], // newest item at the bottom
+      );
+      // remember the name, if this list never had it
+      setHistory((current) =>
+        current.some((n) => n.toLowerCase() === name.toLowerCase())
+          ? current
+          : [name, ...current],
+      );
     } catch {
       setError("Could not add the item. Try again.");
     }
@@ -57,7 +82,7 @@ function ListPage() {
     const previousItems = items;
     setItems((current) => current.filter((item) => item.id !== id));
     try {
-      await deleteItem(id);
+      await deleteItem(id); // the item is only marked as deleted: its name stays in the history
     } catch {
       setItems(previousItems);
       setError("Could not delete the item. Try again.");
@@ -66,19 +91,27 @@ function ListPage() {
 
   async function handleToggle(id, done) {
     setError("");
+    const me = getCurrentUser(); // { id, username }
+    const previousItems = items;
+
+    // show the change at once, then save it
     setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, done } : item)),
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              done,
+              checkedById: done ? (me?.id ?? "") : "",
+              checkedByName: done ? (me?.username ?? "") : "",
+            }
+          : item,
+      ),
     );
 
     try {
       await setDone(id, done);
     } catch {
-      // saving failed: put the item back as it was
-      setItems((current) =>
-        current.map((item) =>
-          item.id === id ? { ...item, done: !done } : item,
-        ),
-      );
+      setItems(previousItems); // saving failed: put everything back as it was
       setError("Could not update the item. Try again.");
     }
   }
@@ -93,6 +126,22 @@ function ListPage() {
         )}
       </Container>
     );
+  }
+
+  // suggest the names of this list that are not on the list now
+  // (an item on the list is not suggested, whether it is checked or not)
+  const onList = items.map((item) => item.name.toLowerCase());
+  const suggestions = history.filter(
+    (name) => !onList.includes(name.toLowerCase()),
+  );
+
+  // show who bought an item only on a shared list (owner + at least one person)
+  const me = getCurrentUser();
+  const isShared = members.length > 1;
+
+  function boughtByLabel(item) {
+    if (!isShared || !item.done) return "";
+    return item.checkedById === me?.id ? "You" : item.checkedByName;
   }
 
   return (
@@ -110,8 +159,15 @@ function ListPage() {
       </Stack>
 
       <Typography variant="h2">{list.get("name")}</Typography>
+      {isShared && (
+        <SharedWithBar
+          members={members}
+          currentUserId={me?.id}
+          onClick={() => navigate(`/lists/${listId}/share`)}
+        />
+      )}
 
-      {<ItemInput onAdd={handleAdd} />}
+      <ItemInput onAdd={handleAdd} suggestions={suggestions} />
 
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -129,6 +185,7 @@ function ListPage() {
             done={item.done}
             onToggle={(done) => handleToggle(item.id, done)}
             onDelete={() => handleDelete(item.id)}
+            boughtBy={boughtByLabel(item)}
           />
         ))}
       </List>

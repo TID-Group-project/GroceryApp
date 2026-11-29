@@ -217,7 +217,7 @@ export default function SharePage({ listId: propListId }) {
                 </ListItemIcon>
                 <ListItemText
                   primary={isYou ? "You" : member.username}
-                  primaryTypographyProps={{ variant: "h4" }}
+                  slotProps={{ primary: { variant: "h4" } }}
                 />
               </ListItem>
             );
@@ -262,13 +262,11 @@ export default function SharePage({ listId: propListId }) {
           placeholder="Search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          }}
+          startAdornment={
+            <InputAdornment position="start">
+              <SearchIcon />
+            </InputAdornment>
+          }
         />
 
         <List>
@@ -298,7 +296,7 @@ export default function SharePage({ listId: propListId }) {
                     </ListItemIcon>
                     <ListItemText
                       primary={user.username}
-                      primaryTypographyProps={{ variant: "body1" }}
+                      slotProps={{ primary: { variant: "h4" } }}
                     />
                   </ListItemButton>
                 </ListItem>
