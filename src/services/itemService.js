@@ -4,10 +4,13 @@ const Item = Parse.Object.extend("Item");
 
 // a row from the database, as the components want to see it
 function toItem(item) {
+  const checker = item.get("checkedBy"); // the user who checked it, if any
   return {
     id: item.id,
     name: item.get("name"),
     done: item.get("done"),
+    checkedById: checker?.id ?? "",
+    checkedByName: checker?.get("username") ?? "",
   };
 }
 
@@ -16,6 +19,7 @@ export async function loadItems(list) {
   const results = await new Parse.Query(Item)
     .equalTo("list", list)
     .notEqualTo("deleted", true) // also matches old rows with no value
+    .include("checkedBy") // so we also get the name of who checked it
     .ascending("createdAt")
     .find();
 
@@ -28,7 +32,6 @@ export async function loadHistory(list) {
   const results = await new Parse.Query(Item)
     .equalTo("list", list)
     .descending("createdAt")
-    .limit(200)
     .find();
 
   const seen = new Set();
@@ -62,6 +65,7 @@ export async function addItem(list, name) {
   if (existing) {
     existing.set("done", false);
     existing.set("deleted", false);
+    existing.unset("checkedBy");
     return toItem(await existing.save());
   }
 
@@ -86,10 +90,15 @@ export async function deleteItem(id) {
   await item.save();
 }
 
-// check or uncheck an item
+// check or uncheck an item, and remember who checked it
 export async function setDone(id, done) {
   const item = Item.createWithoutData(id);
   item.set("done", done);
+  if (done) {
+    item.set("checkedBy", Parse.User.current());
+  } else {
+    item.unset("checkedBy");
+  }
   await item.save();
 }
 

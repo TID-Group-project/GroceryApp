@@ -19,6 +19,9 @@ import {
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
+import { getListMembers } from "../services/memberService";
+import { getCurrentUser } from "../services/authService";
+import SharedWithBar from "../components/list/SharedWithBar";
 
 function ListPage() {
   const navigate = useNavigate();
@@ -27,6 +30,7 @@ function ListPage() {
   const [list, setList] = useState(null); // Parse List object
   const [items, setItems] = useState([]); // items on the list
   const [history, setHistory] = useState([]); // every name used in THIS list
+  const [members, setMembers] = useState([]); // people on this list (owner included)
   const [error, setError] = useState("");
 
   // Load the list, its items and its history when the page opens
@@ -34,14 +38,16 @@ function ListPage() {
     async function load() {
       try {
         const loadedList = await loadList(listId);
-        // the two requests run at the same time
-        const [loadedItems, loadedHistory] = await Promise.all([
+        // the three requests run at the same time
+        const [loadedItems, loadedHistory, loadedMembers] = await Promise.all([
           loadItems(loadedList),
           loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
+          getListMembers(listId).catch(() => []), // no members is not a reason to fail
         ]);
         setList(loadedList);
         setItems(loadedItems);
         setHistory(loadedHistory);
+        setMembers(loadedMembers);
       } catch {
         // no such list, or its ACL does not let me read it
         setError("Could not load this list. Try again.");
@@ -85,19 +91,27 @@ function ListPage() {
 
   async function handleToggle(id, done) {
     setError("");
+    const me = getCurrentUser(); // { id, username }
+    const previousItems = items;
+
+    // show the change at once, then save it
     setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, done } : item)),
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              done,
+              checkedById: done ? (me?.id ?? "") : "",
+              checkedByName: done ? (me?.username ?? "") : "",
+            }
+          : item,
+      ),
     );
 
     try {
       await setDone(id, done);
     } catch {
-      // saving failed: put the item back as it was
-      setItems((current) =>
-        current.map((item) =>
-          item.id === id ? { ...item, done: !done } : item,
-        ),
-      );
+      setItems(previousItems); // saving failed: put everything back as it was
       setError("Could not update the item. Try again.");
     }
   }
@@ -121,6 +135,15 @@ function ListPage() {
     (name) => !onList.includes(name.toLowerCase()),
   );
 
+  // show who bought an item only on a shared list (owner + at least one person)
+  const me = getCurrentUser();
+  const isShared = members.length > 1;
+
+  function boughtByLabel(item) {
+    if (!isShared || !item.done) return "";
+    return item.checkedById === me?.id ? "You" : item.checkedByName;
+  }
+
   return (
     <Container>
       <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 1 }}>
@@ -136,6 +159,13 @@ function ListPage() {
       </Stack>
 
       <Typography variant="h2">{list.get("name")}</Typography>
+      {isShared && (
+        <SharedWithBar
+          members={members}
+          currentUserId={me?.id}
+          onClick={() => navigate(`/lists/${listId}/share`)}
+        />
+      )}
 
       <ItemInput onAdd={handleAdd} suggestions={suggestions} />
 
@@ -155,6 +185,7 @@ function ListPage() {
             done={item.done}
             onToggle={(done) => handleToggle(item.id, done)}
             onDelete={() => handleDelete(item.id)}
+            boughtBy={boughtByLabel(item)}
           />
         ))}
       </List>
