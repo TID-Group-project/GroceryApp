@@ -1,4 +1,5 @@
-// List screen. Shows the items of one list, and lets the user add and delete them.
+// List screen. Shows the items of one list, and lets the user add, check off,
+// delete items and rename the list.
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Typography from "@mui/material/Typography";
@@ -6,7 +7,8 @@ import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
 import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
 import { loadList } from "../services/listService";
@@ -19,6 +21,7 @@ import {
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
+import RenameListModal from "../components/list/RenameListModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
 import SharedWithBar from "../components/list/SharedWithBar";
@@ -28,6 +31,8 @@ function ListPage() {
   const { listId } = useParams(); // from the address: /lists/:listId
 
   const [list, setList] = useState(null); // Parse List object
+  const [listName, setListName] = useState(""); // shown in the title, changes on rename
+  const [renameOpen, setRenameOpen] = useState(false);
   const [items, setItems] = useState([]); // items on the list
   const [history, setHistory] = useState([]); // every name used in THIS list
   const [members, setMembers] = useState([]); // people on this list (owner included)
@@ -45,6 +50,7 @@ function ListPage() {
           getListMembers(listId).catch(() => []), // no members is not a reason to fail
         ]);
         setList(loadedList);
+        setListName(loadedList.get("name"));
         setItems(loadedItems);
         setHistory(loadedHistory);
         setMembers(loadedMembers);
@@ -154,11 +160,22 @@ function ListPage() {
           <PersonAddOutlinedIcon />
         </IconButton>
         <IconButton aria-label="Close list" onClick={() => navigate("/home")}>
-          <CloseIcon />
+          <ArrowBackIcon />
         </IconButton>
       </Stack>
 
-      <Typography variant="h2">{list.get("name")}</Typography>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+        <Typography variant="h2" sx={{ flex: 1, minWidth: 0 }}>
+          {listName}
+        </Typography>
+        <IconButton
+          aria-label="Rename list"
+          onClick={() => setRenameOpen(true)}
+        >
+          <EditOutlinedIcon />
+        </IconButton>
+      </Stack>
+
       {isShared && (
         <SharedWithBar
           members={members}
@@ -189,6 +206,14 @@ function ListPage() {
           />
         ))}
       </List>
+
+      <RenameListModal
+        open={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        listId={listId}
+        currentName={listName}
+        onRenamed={setListName}
+      />
     </Container>
   );
 }
