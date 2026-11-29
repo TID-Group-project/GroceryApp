@@ -1,3 +1,5 @@
+// One item in the list: a checkbox, its name, and a delete button.
+// A checked item stays in the list, struck through.
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import Checkbox from "@mui/material/Checkbox";
@@ -20,8 +22,7 @@ function ItemRow({ name, done = false, onToggle, onDelete }) {
         slotProps={{ input: { "aria-label": `Mark ${name} as bought` } }}
       />
       <ListItemText
-        primary={name}
-        sx={{ textDecoration: done ? "line-through" : "none" }}
+        primary={done ? <s>{name}</s> : name}
         slotProps={{ primary: { variant: "h4", noWrap: true } }}
       />
     </ListItem>

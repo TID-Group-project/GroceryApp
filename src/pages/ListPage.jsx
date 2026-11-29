@@ -12,6 +12,7 @@ import Stack from "@mui/material/Stack";
 import { loadList } from "../services/listService";
 import {
   loadItems,
+  loadHistory,
   addItem,
   deleteItem,
   setDone,
@@ -24,16 +25,23 @@ function ListPage() {
   const { listId } = useParams(); // from the address: /lists/:listId
 
   const [list, setList] = useState(null); // Parse List object
-  const [items, setItems] = useState([]); // plain objects from itemService
+  const [items, setItems] = useState([]); // items on the list
+  const [history, setHistory] = useState([]); // every name used in THIS list
   const [error, setError] = useState("");
 
-  // Load the list and its items when the page opens (or the list changes)
+  // Load the list, its items and its history when the page opens
   useEffect(() => {
     async function load() {
       try {
         const loadedList = await loadList(listId);
+        // the two requests run at the same time
+        const [loadedItems, loadedHistory] = await Promise.all([
+          loadItems(loadedList),
+          loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
+        ]);
         setList(loadedList);
-        setItems(await loadItems(loadedList));
+        setItems(loadedItems);
+        setHistory(loadedHistory);
       } catch {
         // no such list, or its ACL does not let me read it
         setError("Could not load this list. Try again.");
@@ -46,7 +54,18 @@ function ListPage() {
     setError("");
     try {
       const item = await addItem(list, name);
-      setItems((current) => [...current, item]); // newest item at the bottom
+      setItems(
+        (current) =>
+          current.some((i) => i.id === item.id)
+            ? current.map((i) => (i.id === item.id ? item : i)) // it was already here
+            : [...current, item], // newest item at the bottom
+      );
+      // remember the name, if this list never had it
+      setHistory((current) =>
+        current.some((n) => n.toLowerCase() === name.toLowerCase())
+          ? current
+          : [name, ...current],
+      );
     } catch {
       setError("Could not add the item. Try again.");
     }
@@ -57,7 +76,7 @@ function ListPage() {
     const previousItems = items;
     setItems((current) => current.filter((item) => item.id !== id));
     try {
-      await deleteItem(id);
+      await deleteItem(id); // the item is only marked as deleted: its name stays in the history
     } catch {
       setItems(previousItems);
       setError("Could not delete the item. Try again.");
@@ -95,6 +114,13 @@ function ListPage() {
     );
   }
 
+  // suggest the names of this list that are not on the list now
+  // (an item on the list is not suggested, whether it is checked or not)
+  const onList = items.map((item) => item.name.toLowerCase());
+  const suggestions = history.filter(
+    (name) => !onList.includes(name.toLowerCase()),
+  );
+
   return (
     <Container>
       <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 1 }}>
@@ -111,7 +137,7 @@ function ListPage() {
 
       <Typography variant="h2">{list.get("name")}</Typography>
 
-      {<ItemInput onAdd={handleAdd} />}
+      <ItemInput onAdd={handleAdd} suggestions={suggestions} />
 
       {error && <Alert severity="error">{error}</Alert>}
 
