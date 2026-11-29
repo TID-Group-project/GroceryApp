@@ -7,7 +7,7 @@ import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
 import IconButton from "@mui/material/IconButton";
-import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import Parse from "../services/backend.js";
 import Button from "../components/common/Button.jsx";
@@ -18,6 +18,7 @@ import NewListModal from "../components/list/NewListModal.jsx";
 import RenameListModal from "../components/list/RenameListModal.jsx";
 import { loadAllUserLists, deleteList } from "../services/listService.js";
 import { leaveList } from "../services/memberService.js";
+import { logout } from "../services/authService.js";
 
 function HomePage() {
   const navigate = useNavigate();
@@ -40,7 +41,15 @@ function HomePage() {
   const [action, setAction] = useState(null); // { type: "rename" | "delete" | "leave", list }
   const [actionOpen, setActionOpen] = useState(false);
 
+    const [logoutOpen, setLogoutOpen] = useState(false); // "Log out?" pop-up
+
   const username = Parse.User.current()?.get("username");
+
+  async function handleLogout() {
+    await logout();
+    // replace: the Back button should not bring the user back to this page
+    navigate("/welcome", { replace: true });
+  }
 
   // Load the lists once, when the page opens.
   useEffect(() => {
@@ -111,8 +120,12 @@ function HomePage() {
 
   return (
     <Container>
-      <IconButton aria-label="Profile" sx={{ alignSelf: "flex-end" }}>
-        <PersonOutlinedIcon />
+           <IconButton
+        aria-label="Log out"
+        sx={{ alignSelf: "flex-end" }}
+        onClick={() => setLogoutOpen(true)}
+      >
+        <LogoutOutlinedIcon />
       </IconButton>
 
       <Typography variant="h1">Hello {username}</Typography>
@@ -202,6 +215,18 @@ function HomePage() {
         saving={saving}
         error={modalError}
         onConfirm={handleConfirm}
+      />
+
+      {/* "Log out?" pop-up: shows who is logged in, so the user knows which account they leave */}
+      <ConfirmModal
+        open={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        title="Log out?"
+        text={`You are logged in as ${username}.`}
+        confirmLabel="Log out"
+        busyLabel="Logging out…"
+        color="primary"
+        onConfirm={handleLogout}
       />
     </Container>
   );

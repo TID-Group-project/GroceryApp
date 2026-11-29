@@ -17,15 +17,19 @@ function friendlyMessage(error) {
       return "Wrong username or password.";
     case Parse.Error.USERNAME_TAKEN: // 202
       return "This username is already taken.";
-    case Parse.Error.CONNECTION_FAILED: // 100
+      case Parse.Error.CONNECTION_FAILED: // 100
       return "No connection. Check your internet and try again.";
+    case Parse.Error.INVALID_SESSION_TOKEN: // 209
+      return "Your session expired. Please try again.";
     default:
       return "Something went wrong. Please try again.";
   }
 }
 
-// Creates a new account and logs the user in.
 export async function register(username, password) {
+  // A login left in the browser may no longer exist on Back4App (code 209),
+  // and Parse sends it with every request, so we clear it first.
+  if (Parse.User.current()) await logout();
   const user = new Parse.User();
   user.set("username", username.trim());
   // No trim() on the password: spaces can be part of it.
@@ -47,6 +51,8 @@ export async function register(username, password) {
 
 // Logs in an existing user.
 export async function login(username, password) {
+  // Same reason as in register(): clear an old login first.
+  if (Parse.User.current()) await logout();
   try {
     const user = await Parse.User.logIn(username.trim(), password);
     return toUser(user);
@@ -56,8 +62,10 @@ export async function login(username, password) {
 }
 
 // Logs out and removes the saved session from the browser.
+// logOut() clears the browser first, then tells Back4App. If Back4App answers
+// that the session is already gone, we ignore it: the user is logged out anyway.
 export async function logout() {
-  await Parse.User.logOut();
+  await Parse.User.logOut().catch(() => {});
 }
 
 // Returns the logged-in user, or null. Works after a page reload too.
