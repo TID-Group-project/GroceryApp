@@ -12,7 +12,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
-import { loadList } from "../services/listService";
+import { loadList, renameList } from "../services/listService";
 import {
   loadItems,
   loadHistory,
@@ -22,7 +22,7 @@ import {
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
-import RenameListModal from "../components/list/RenameListModal";
+import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
 import SharedWithBar from "../components/list/SharedWithBar";
@@ -263,13 +263,22 @@ function ListPage() {
         ))}
       </List>
 
-      <RenameListModal
-        open={renameOpen}
-        onClose={() => setRenameOpen(false)}
-        listId={listId}
-        currentName={listName}
-        onRenamed={setListName}
-      />
+      {/* Mounted only while open, so the field starts with the current name. */}
+      {renameOpen && (
+        <ListNameModal
+          open
+          onClose={() => setRenameOpen(false)}
+          title="Rename list"
+          initialName={listName}
+          submitLabel="Save"
+          busyLabel="Saving…"
+          errorMessage="Could not rename the list. Try again."
+          onSave={async (name) => {
+            await renameList(listId, name);
+            setListName(name);
+          }}
+        />
+      )}
     </Container>
   );
 }
