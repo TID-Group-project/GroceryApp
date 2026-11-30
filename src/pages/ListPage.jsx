@@ -170,15 +170,15 @@ function ListPage() {
 
   return (
     <Container>
-      <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 1 }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+        <IconButton aria-label="Back to home" onClick={() => navigate("/")}>
+          <ArrowBackIcon />
+        </IconButton>
         <IconButton
           aria-label="Share list"
           onClick={() => navigate(`/lists/${listId}/share`)}
         >
           <PersonAddOutlinedIcon />
-        </IconButton>
-        <IconButton aria-label="Close list" onClick={() => navigate("/home")}>
-          <ArrowBackIcon />
         </IconButton>
       </Stack>
 
