@@ -111,14 +111,14 @@ export default function SharePage({ listId: propListId }) {
         direction="row"
         sx={{ justifyContent: "space-between", alignItems: "center" }}
       >
-        <IconButton aria-label="Go to home" onClick={() => navigate("/")}>
-          <HomeOutlinedIcon />
-        </IconButton>
         <IconButton
           aria-label="Back to list"
           onClick={() => navigate(`/lists/${activeListId}`)}
         >
           <ArrowBackIcon />
+        </IconButton>
+        <IconButton aria-label="Go to home" onClick={() => navigate(`/`)}>
+          <HomeOutlinedIcon />
         </IconButton>
       </Stack>
 
