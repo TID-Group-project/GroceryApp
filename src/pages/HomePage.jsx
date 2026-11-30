@@ -14,9 +14,13 @@ import Button from "../components/common/Button.jsx";
 import ConfirmModal from "../components/common/ConfirmModal.jsx";
 import ListCard from "../components/list/ListCard.jsx";
 import ListMenu from "../components/list/ListMenu.jsx";
-import NewListModal from "../components/list/NewListModal.jsx";
-import RenameListModal from "../components/list/RenameListModal.jsx";
-import { loadAllUserLists, deleteList } from "../services/listService.js";
+import ListNameModal from "../components/list/ListNameModal.jsx";
+import {
+  loadAllUserLists,
+  deleteList,
+  addList,
+  renameList,
+} from "../services/listService.js";
 import { leaveList } from "../services/memberService.js";
 import { logout } from "../services/authService.js";
 
@@ -41,7 +45,7 @@ function HomePage() {
   const [action, setAction] = useState(null); // { type: "rename" | "delete" | "leave", list }
   const [actionOpen, setActionOpen] = useState(false);
 
-    const [logoutOpen, setLogoutOpen] = useState(false); // "Log out?" pop-up
+  const [logoutOpen, setLogoutOpen] = useState(false); // "Log out?" pop-up
 
   const username = Parse.User.current()?.get("username");
 
@@ -120,7 +124,7 @@ function HomePage() {
 
   return (
     <Container>
-           <IconButton
+      <IconButton
         aria-label="Log out"
         sx={{ alignSelf: "flex-end" }}
         onClick={() => setLogoutOpen(true)}
@@ -168,40 +172,52 @@ function HomePage() {
         onLeave={() => startAction("leave")}
       />
 
-      {/* New list */}
-      <NewListModal
-        open={newListOpen}
-        onClose={() => setNewListOpen(false)}
-        onCreated={
-          (newList) =>
+      {/* New list. Mounted only while open, so the field starts empty every time. */}
+      {newListOpen && (
+        <ListNameModal
+          open
+          onClose={() => setNewListOpen(false)}
+          title="New list"
+          submitLabel="Create"
+          busyLabel="Creating…"
+          errorMessage="Could not create the list. Try again."
+          onSave={async (name) => {
+            const newList = await addList(name);
             setLists((current) => [
               {
                 id: newList.id,
-                name: newList.get("name"),
+                name,
                 isShared: false,
                 isOwner: true,
                 memberCount: 0,
                 memberRecordId: null,
               },
               ...current,
-            ]) // newest list on top
-        }
-      />
+            ]); // newest list on top
+          }}
+        />
+      )}
 
-      {/* Rename */}
-      <RenameListModal
-        open={actionOpen && action?.type === "rename"}
-        onClose={() => setActionOpen(false)}
-        listId={action?.list.id}
-        currentName={action?.list.name ?? ""}
-        onRenamed={(newName) =>
-          setLists((current) =>
-            current.map((list) =>
-              list.id === action.list.id ? { ...list, name: newName } : list,
-            ),
-          )
-        }
-      />
+      {/* Rename. Mounted only while open, so the field starts with the current name. */}
+      {actionOpen && action?.type === "rename" && (
+        <ListNameModal
+          open
+          onClose={() => setActionOpen(false)}
+          title="Rename list"
+          initialName={action.list.name}
+          submitLabel="Save"
+          busyLabel="Saving…"
+          errorMessage="Could not rename the list. Try again."
+          onSave={async (name) => {
+            await renameList(action.list.id, name);
+            setLists((current) =>
+              current.map((list) =>
+                list.id === action.list.id ? { ...list, name } : list,
+              ),
+            );
+          }}
+        />
+      )}
 
       {/* Delete (owner) or Leave (member) */}
       <ConfirmModal
