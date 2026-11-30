@@ -1,40 +1,91 @@
-// Field to add an item to a list. Same pattern as the "New list" pop-up.
+// Field to add an item. While the user types, it shows recent items to pick from.
 import { useState } from "react";
+import Autocomplete from "@mui/material/Autocomplete";
 import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import AddIcon from "@mui/icons-material/Add";
-import TextInput from "../common/TextInput";
+import HistoryIcon from "@mui/icons-material/History";
 
-function ItemInput({ onAdd }) {
-  const [name, setName] = useState("");
+function ItemInput({ onAdd, suggestions = [] }) {
+  const [inputValue, setInputValue] = useState(""); // what the user typed
   const [error, setError] = useState("");
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    if (name.trim() === "") {
+  function submit(text) {
+    const name = (text ?? "").trim();
+    if (name === "") {
       setError("Enter a name to add the item");
       return;
     }
-    onAdd(name.trim());
-    setName("");
+    onAdd(name);
+    setInputValue("");
     setError("");
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <TextInput
-        label="Add item"
-        // change to "Type or select an item…" when the recent-items list exists
-        placeholder="Type an item…"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={error}
-        endAdornment={
-          <IconButton type="submit" aria-label="Add item">
-            <AddIcon color="primary" />
-          </IconButton>
-        }
+    <Stack spacing={1}>
+      <Typography component="label" htmlFor="item-name" variant="caption">
+        Add item
+      </Typography>
+      <Autocomplete
+        id="item-name"
+        freeSolo // the user may also type a new name
+        openOnFocus // show the recent items as soon as the field is tapped
+        options={suggestions}
+        groupBy={() => "Recent items"} // the label above the list
+        value={null}
+        inputValue={inputValue}
+        onInputChange={(event, value) => {
+          setInputValue(value);
+          setError("");
+        }}
+        // Enter on a typed name, or a tap on a suggestion
+        onChange={(event, value) => {
+          if (value) submit(value);
+        }}
+        renderOption={(props, option) => {
+          const { key, ...optionProps } = props;
+          return (
+            <li key={key} {...optionProps}>
+              <ListItemIcon>
+                <HistoryIcon />
+              </ListItemIcon>
+              <ListItemText primary={option} />
+            </li>
+          );
+        }}
+        renderInput={(params) => {
+          const { InputProps, slotProps, ...rest } = params;
+          // the name of this setting changes between MUI versions
+          const input = slotProps?.input ?? InputProps;
+          return (
+            <TextField
+              {...rest}
+              placeholder="Type or select an item…"
+              error={Boolean(error)}
+              helperText={error}
+              slotProps={{
+                ...slotProps,
+                input: {
+                  ...input,
+                  endAdornment: (
+                    <IconButton
+                      aria-label="Add item"
+                      onClick={() => submit(inputValue)}
+                    >
+                      <AddIcon color="primary" />
+                    </IconButton>
+                  ),
+                },
+              }}
+            />
+          );
+        }}
       />
-    </form>
+    </Stack>
   );
 }
 

@@ -1,4 +1,5 @@
-// List screen. Shows the items of one list, and lets the user add and delete them.
+// List screen. Shows the items of one list, and lets the user add, check off,
+// delete items and rename the list.
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Typography from "@mui/material/Typography";
@@ -6,34 +7,54 @@ import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
 import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
+import Link from "@mui/material/Link";
 import { loadList } from "../services/listService";
 import {
   loadItems,
+  loadHistory,
   addItem,
-  deleteItem,
+  deleteItems,
   setDone,
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
+import RenameListModal from "../components/list/RenameListModal";
+import { getListMembers } from "../services/memberService";
+import { getCurrentUser } from "../services/authService";
+import SharedWithBar from "../components/list/SharedWithBar";
 
 function ListPage() {
   const navigate = useNavigate();
   const { listId } = useParams(); // from the address: /lists/:listId
 
   const [list, setList] = useState(null); // Parse List object
-  const [items, setItems] = useState([]); // plain objects from itemService
+  const [listName, setListName] = useState(""); // shown in the title, changes on rename
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [items, setItems] = useState([]); // items on the list
+  const [history, setHistory] = useState([]); // every name used in THIS list
+  const [members, setMembers] = useState([]); // people on this list (owner included)
   const [error, setError] = useState("");
 
-  // Load the list and its items when the page opens (or the list changes)
+  // Load the list, its items and its history when the page opens
   useEffect(() => {
     async function load() {
       try {
         const loadedList = await loadList(listId);
+        // the three requests run at the same time
+        const [loadedItems, loadedHistory, loadedMembers] = await Promise.all([
+          loadItems(loadedList),
+          loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
+          getListMembers(listId).catch(() => []), // no members is not a reason to fail
+        ]);
         setList(loadedList);
-        setItems(await loadItems(loadedList));
+        setListName(loadedList.get("name"));
+        setItems(loadedItems);
+        setHistory(loadedHistory);
+        setMembers(loadedMembers);
       } catch {
         // no such list, or its ACL does not let me read it
         setError("Could not load this list. Try again.");
@@ -46,7 +67,18 @@ function ListPage() {
     setError("");
     try {
       const item = await addItem(list, name);
-      setItems((current) => [...current, item]); // newest item at the bottom
+      setItems(
+        (current) =>
+          current.some((i) => i.id === item.id)
+            ? current.map((i) => (i.id === item.id ? item : i)) // it was already here
+            : [...current, item], // newest item at the bottom
+      );
+      // remember the name, if this list never had it
+      setHistory((current) =>
+        current.some((n) => n.toLowerCase() === name.toLowerCase())
+          ? current
+          : [name, ...current],
+      );
     } catch {
       setError("Could not add the item. Try again.");
     }
@@ -57,28 +89,52 @@ function ListPage() {
     const previousItems = items;
     setItems((current) => current.filter((item) => item.id !== id));
     try {
-      await deleteItem(id);
+      await deleteItems([id]); // one item: a list with one id
     } catch {
       setItems(previousItems);
       setError("Could not delete the item. Try again.");
     }
   }
 
+  // remove all the checked items at once
+  async function handleClearBought() {
+    setError("");
+    const ids = items.filter((item) => item.done).map((item) => item.id);
+    if (ids.length === 0) return;
+
+    const previousItems = items;
+    setItems((current) => current.filter((item) => !item.done));
+    try {
+      await deleteItems(ids);
+    } catch {
+      setItems(previousItems); // saving failed: put them back
+      setError("Could not clear the bought items. Try again.");
+    }
+  }
+
   async function handleToggle(id, done) {
     setError("");
+    const me = getCurrentUser(); // { id, username }
+    const previousItems = items;
+
+    // show the change at once, then save it
     setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, done } : item)),
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              done,
+              checkedById: done ? (me?.id ?? "") : "",
+              checkedByName: done ? (me?.username ?? "") : "",
+            }
+          : item,
+      ),
     );
 
     try {
       await setDone(id, done);
     } catch {
-      // saving failed: put the item back as it was
-      setItems((current) =>
-        current.map((item) =>
-          item.id === id ? { ...item, done: !done } : item,
-        ),
-      );
+      setItems(previousItems); // saving failed: put everything back as it was
       setError("Could not update the item. Try again.");
     }
   }
@@ -95,6 +151,23 @@ function ListPage() {
     );
   }
 
+  // suggest the names of this list that are not on the list now
+  // (an item on the list is not suggested, whether it is checked or not)
+  const onList = items.map((item) => item.name.toLowerCase());
+  const suggestions = history.filter(
+    (name) => !onList.includes(name.toLowerCase()),
+  );
+
+  // show who bought an item only on a shared list (owner + at least one person)
+  const me = getCurrentUser();
+  const isShared = members.length > 1;
+  const boughtCount = items.filter((item) => item.done).length;
+
+  function boughtByLabel(item) {
+    if (!isShared || !item.done) return "";
+    return item.checkedById === me?.id ? "You" : item.checkedByName;
+  }
+
   return (
     <Container>
       <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 1 }}>
@@ -105,13 +178,31 @@ function ListPage() {
           <PersonAddOutlinedIcon />
         </IconButton>
         <IconButton aria-label="Close list" onClick={() => navigate("/home")}>
-          <CloseIcon />
+          <ArrowBackIcon />
         </IconButton>
       </Stack>
 
-      <Typography variant="h2">{list.get("name")}</Typography>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+        <Typography variant="h2" sx={{ flex: 1, minWidth: 0 }}>
+          {listName}
+        </Typography>
+        <IconButton
+          aria-label="Rename list"
+          onClick={() => setRenameOpen(true)}
+        >
+          <EditOutlinedIcon />
+        </IconButton>
+      </Stack>
 
-      {<ItemInput onAdd={handleAdd} />}
+      {isShared && (
+        <SharedWithBar
+          members={members}
+          currentUserId={me?.id}
+          onClick={() => navigate(`/lists/${listId}/share`)}
+        />
+      )}
+
+      <ItemInput onAdd={handleAdd} suggestions={suggestions} />
 
       {error && <Alert severity="error">{error}</Alert>}
 
@@ -119,6 +210,27 @@ function ListPage() {
         <Typography variant="body1" color="text.secondary">
           No items yet. Add your first one above.
         </Typography>
+      )}
+
+      {items.length > 0 && (
+        <Stack
+          direction="row"
+          sx={{ justifyContent: "space-between", alignItems: "center" }}
+        >
+          <Typography variant="caption" color="text.secondary">
+            Items ({items.length})
+          </Typography>
+          <Link
+            component="button"
+            type="button"
+            variant="button"
+            underline="hover"
+            disabled={boughtCount === 0} // nothing checked: nothing to clear
+            onClick={handleClearBought}
+          >
+            Clear bought
+          </Link>
+        </Stack>
       )}
 
       <List>
@@ -129,9 +241,18 @@ function ListPage() {
             done={item.done}
             onToggle={(done) => handleToggle(item.id, done)}
             onDelete={() => handleDelete(item.id)}
+            boughtBy={boughtByLabel(item)}
           />
         ))}
       </List>
+
+      <RenameListModal
+        open={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        listId={listId}
+        currentName={listName}
+        onRenamed={setListName}
+      />
     </Container>
   );
 }

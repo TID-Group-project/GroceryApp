@@ -1,35 +1,27 @@
-/* Developing code: Ivana Andrade */
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
-import Dialog from "@mui/material/Dialog";
-import Checkbox from "@mui/material/Checkbox";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Alert from "@mui/material/Alert";
-import InputAdornment from "@mui/material/InputAdornment";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CloseIcon from "@mui/icons-material/Close";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
-import SearchIcon from "@mui/icons-material/Search";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 
 import Button from "../components/common/Button";
-import TextInput from "../components/common/TextInput";
+import ConfirmModal from "../components/common/ConfirmModal";
+import AddPeopleModal from "../components/list/AddPeopleModal";
 import { getCurrentUser } from "../services/authService";
 import {
   getListDetails,
   getListMembers,
-  getAvailableUsers,
-  addMembersToList,
   removeMemberFromList,
   removeAllOtherMembers,
 } from "../services/memberService";
@@ -41,23 +33,18 @@ export default function SharePage({ listId: propListId }) {
   const currentUser = getCurrentUser();
 
   const [listName, setListName] = useState("");
+  const [ownerId, setOwnerId] = useState(null);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Add People (Search & Select) Modal State
+  // Which pop-ups are open
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [availableUsers, setAvailableUsers] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedUsers, setSelectedUsers] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
-
-  // Remove Member Confirmation Modal State
   const [memberToRemove, setMemberToRemove] = useState(null);
-
-  // Owner Status & Remove All Confirmation Modal State
-  const [ownerId, setOwnerId] = useState(null);
   const [confirmRemoveAllOpen, setConfirmRemoveAllOpen] = useState(false);
+
+  // Used by the two confirm pop-ups
+  const [submitting, setSubmitting] = useState(false);
 
   async function loadPageData() {
     try {
@@ -80,45 +67,6 @@ export default function SharePage({ listId: propListId }) {
   useEffect(() => {
     loadPageData();
   }, [activeListId]);
-
-  // Open Search Modal and fetch users not already on the list
-  async function handleOpenAddModal() {
-    try {
-      setError("");
-      setSearchQuery("");
-      setSelectedUsers([]);
-      const existingIds = members.map((m) => m.userId);
-      if (currentUser?.id && !existingIds.includes(currentUser.id)) {
-        existingIds.push(currentUser.id);
-      }
-      const users = await getAvailableUsers(existingIds);
-      setAvailableUsers(users);
-      setAddModalOpen(true);
-    } catch (err) {
-      setError(err.message || "Could not load users.");
-    }
-  }
-
-  function handleToggleUser(user) {
-    setSelectedUsers((prev) => {
-      const exists = prev.some((u) => u.id === user.id);
-      return exists ? prev.filter((u) => u.id !== user.id) : [...prev, user];
-    });
-  }
-
-  async function handleConfirmShare() {
-    if (selectedUsers.length === 0) return;
-    try {
-      setSubmitting(true);
-      await addMembersToList(activeListId, selectedUsers);
-      setAddModalOpen(false);
-      await loadPageData();
-    } catch (err) {
-      setError(err.message || "Could not share list.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   async function handleConfirmRemove() {
     if (!memberToRemove) return;
@@ -156,22 +104,21 @@ export default function SharePage({ listId: propListId }) {
   const isOwner = Boolean(currentUser?.id && currentUser.id === ownerId);
   const hasOtherMembers = members.some((m) => m.userId !== ownerId);
 
-  const filteredUsers = availableUsers.filter((u) =>
-    u.username.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
-
   return (
     <Container>
-      {/* Top Navigation: Back to List & Close to Home */}
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      {/* Top Navigation: Home on the left, Back to list on the right */}
+      <Stack
+        direction="row"
+        sx={{ justifyContent: "space-between", alignItems: "center" }}
+      >
+        <IconButton aria-label="Go to home" onClick={() => navigate("/")}>
+          <HomeOutlinedIcon />
+        </IconButton>
         <IconButton
           aria-label="Back to list"
           onClick={() => navigate(`/lists/${activeListId}`)}
         >
           <ArrowBackIcon />
-        </IconButton>
-        <IconButton aria-label="Close to home" onClick={() => navigate("/")}>
-          <CloseIcon />
         </IconButton>
       </Stack>
 
@@ -184,7 +131,7 @@ export default function SharePage({ listId: propListId }) {
         variant="outlined"
         fullWidth
         startIcon={<PersonAddOutlinedIcon />}
-        onClick={handleOpenAddModal}
+        onClick={() => setAddModalOpen(true)}
       >
         Add people
       </Button>
@@ -219,7 +166,7 @@ export default function SharePage({ listId: propListId }) {
                 </ListItemIcon>
                 <ListItemText
                   primary={isYou ? "You" : member.username}
-                  primaryTypographyProps={{ variant: "h4" }}
+                  slotProps={{ primary: { variant: "h4" } }}
                 />
               </ListItem>
             );
@@ -240,146 +187,38 @@ export default function SharePage({ listId: propListId }) {
         </Button>
       )}
 
-      {/* MODAL 1: Search & Select Users */}
-      <Dialog
+      {/* Search & select people to share with */}
+      <AddPeopleModal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        fullWidth
-        maxWidth="xs"
-      >
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="center"
-        >
-          <IconButton aria-label="Back" onClick={() => setAddModalOpen(false)}>
-            <ArrowBackIcon />
-          </IconButton>
-          <IconButton aria-label="Close" onClick={() => setAddModalOpen(false)}>
-            <CloseIcon />
-          </IconButton>
-        </Stack>
+        listId={activeListId}
+        memberIds={members.map((m) => m.userId)}
+        onShared={loadPageData}
+      />
 
-        <TextInput
-          placeholder="Search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          }}
-        />
-
-        <List>
-          {filteredUsers.length === 0 ? (
-            <ListItem>
-              <ListItemText primary="No users found" />
-            </ListItem>
-          ) : (
-            filteredUsers.map((user) => {
-              const checked = selectedUsers.some((u) => u.id === user.id);
-              return (
-                <ListItem key={user.id} disablePadding>
-                  <ListItemButton
-                    selected={checked}
-                    onClick={() => handleToggleUser(user)}
-                  >
-                    <ListItemIcon>
-                      <Checkbox
-                        edge="start"
-                        checked={checked}
-                        tabIndex={-1}
-                        disableRipple
-                      />
-                    </ListItemIcon>
-                    <ListItemIcon>
-                      <PersonOutlineIcon />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={user.username}
-                      primaryTypographyProps={{ variant: "body1" }}
-                    />
-                  </ListItemButton>
-                </ListItem>
-              );
-            })
-          )}
-        </List>
-
-        <Button
-          variant="contained"
-          fullWidth
-          disabled={selectedUsers.length === 0 || submitting}
-          onClick={handleConfirmShare}
-        >
-          {submitting ? "Sharing..." : "Share"}
-        </Button>
-      </Dialog>
-
-      {/* MODAL 2: Remove Member Confirmation */}
-      <Dialog
+      {/* Remove one member */}
+      <ConfirmModal
         open={Boolean(memberToRemove)}
         onClose={() => setMemberToRemove(null)}
-        fullWidth
-        maxWidth="xs"
-      >
-        <Typography variant="h3">Remove {memberToRemove?.username}?</Typography>
-        <Typography variant="body1">
-          {memberToRemove?.username} won&apos;t see or edit &quot;{listName}
-          &quot;.
-        </Typography>
-        <Stack direction="row" spacing={2} justifyContent="flex-end">
-          <Button
-            variant="outlined"
-            disabled={submitting}
-            onClick={() => setMemberToRemove(null)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            disabled={submitting}
-            onClick={handleConfirmRemove}
-          >
-            {submitting ? "Removing..." : "Remove"}
-          </Button>
-        </Stack>
-      </Dialog>
+        title={`Remove ${memberToRemove?.username ?? ""}?`}
+        text={`${memberToRemove?.username ?? ""} won't see or edit "${listName}".`}
+        confirmLabel="Remove"
+        busyLabel="Removing..."
+        saving={submitting}
+        onConfirm={handleConfirmRemove}
+      />
 
-      {/* MODAL 3: Remove All Other Members Confirmation */}
-      <Dialog
+      {/* Remove everyone except the owner */}
+      <ConfirmModal
         open={confirmRemoveAllOpen}
         onClose={() => setConfirmRemoveAllOpen(false)}
-        fullWidth
-        maxWidth="xs"
-      >
-        <Typography variant="h3">Remove everyone else?</Typography>
-        <Typography variant="body1">
-          All other members won&apos;t see or edit &quot;{listName}&quot;. You
-          will remain the owner.
-        </Typography>
-        <Stack direction="row" spacing={2} justifyContent="flex-end">
-          <Button
-            variant="outlined"
-            disabled={submitting}
-            onClick={() => setConfirmRemoveAllOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            disabled={submitting}
-            onClick={handleConfirmRemoveAll}
-          >
-            {submitting ? "Removing..." : "Remove all"}
-          </Button>
-        </Stack>
-      </Dialog>
+        title="Remove everyone else?"
+        text={`All other members won't see or edit "${listName}". You will remain the owner.`}
+        confirmLabel="Remove all"
+        busyLabel="Removing..."
+        saving={submitting}
+        onConfirm={handleConfirmRemoveAll}
+      />
     </Container>
   );
 }
