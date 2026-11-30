@@ -11,12 +11,13 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
+import Link from "@mui/material/Link";
 import { loadList } from "../services/listService";
 import {
   loadItems,
   loadHistory,
   addItem,
-  deleteItem,
+  deleteItems,
   setDone,
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
@@ -88,10 +89,26 @@ function ListPage() {
     const previousItems = items;
     setItems((current) => current.filter((item) => item.id !== id));
     try {
-      await deleteItem(id); // the item is only marked as deleted: its name stays in the history
+      await deleteItems([id]); // one item: a list with one id
     } catch {
       setItems(previousItems);
       setError("Could not delete the item. Try again.");
+    }
+  }
+
+  // remove all the checked items at once
+  async function handleClearBought() {
+    setError("");
+    const ids = items.filter((item) => item.done).map((item) => item.id);
+    if (ids.length === 0) return;
+
+    const previousItems = items;
+    setItems((current) => current.filter((item) => !item.done));
+    try {
+      await deleteItems(ids);
+    } catch {
+      setItems(previousItems); // saving failed: put them back
+      setError("Could not clear the bought items. Try again.");
     }
   }
 
@@ -144,6 +161,7 @@ function ListPage() {
   // show who bought an item only on a shared list (owner + at least one person)
   const me = getCurrentUser();
   const isShared = members.length > 1;
+  const boughtCount = items.filter((item) => item.done).length;
 
   function boughtByLabel(item) {
     if (!isShared || !item.done) return "";
@@ -192,6 +210,27 @@ function ListPage() {
         <Typography variant="body1" color="text.secondary">
           No items yet. Add your first one above.
         </Typography>
+      )}
+
+      {items.length > 0 && (
+        <Stack
+          direction="row"
+          sx={{ justifyContent: "space-between", alignItems: "center" }}
+        >
+          <Typography variant="caption" color="text.secondary">
+            Items ({items.length})
+          </Typography>
+          <Link
+            component="button"
+            type="button"
+            variant="button"
+            underline="hover"
+            disabled={boughtCount === 0} // nothing checked: nothing to clear
+            onClick={handleClearBought}
+          >
+            Clear bought
+          </Link>
+        </Stack>
       )}
 
       <List>
