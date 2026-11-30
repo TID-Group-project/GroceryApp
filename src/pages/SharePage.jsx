@@ -194,12 +194,12 @@ export default function SharePage({ listId: propListId }) {
       </List>
 
       {/* Bottom Action: Remove all other members (owner only) */}
-      {isOwner && (
+      {isOwner && hasOtherMembers && (
         <Button
           variant="outlined"
           color="error"
           fullWidth
-          disabled={submitting || !hasOtherMembers}
+          disabled={submitting}
           onClick={() => setConfirmRemoveAllOpen(true)}
         >
           Remove all members
