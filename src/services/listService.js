@@ -4,14 +4,6 @@ const List = Parse.Object.extend("List");
 const Item = Parse.Object.extend("Item");
 const ListMember = Parse.Object.extend("ListMember");
 
-export async function loadListsOwner() {
-  return new Parse.Query(List).equalTo("owner", Parse.User.current()).find();
-}
-
-export async function loadListMembers(listId) {
-  return new Parse.Query(ListMember).equalTo("list", listId).find();
-}
-
 export async function loadList(listId) {
   return new Parse.Query(List).get(listId);
 }
@@ -25,15 +17,6 @@ export async function addList(name) {
   list.setACL(new Parse.ACL(currentUser));
 
   return list.save();
-}
-
-export async function loadSharedWithMe() {
-  const rows = await new Parse.Query(ListMember)
-    .equalTo("user", Parse.User.current())
-    .include("list")
-    .find();
-
-  return rows.filter((row) => row.get("list"));
 }
 
 // Changes the name of a list.

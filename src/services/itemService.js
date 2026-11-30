@@ -101,12 +101,3 @@ export async function setDone(id, done) {
   }
   await item.save();
 }
-
-// for whoever deletes a list: remove ALL its items, also the marked ones
-export async function deleteItemsOfList(list) {
-  const items = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
-  await Parse.Object.destroyAll(items);
-}
