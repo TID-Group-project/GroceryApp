@@ -82,14 +82,6 @@ export async function addItem(list, name) {
   return toItem(await item.save());
 }
 
-// the item is only marked as deleted: it stays in the database,
-// so its name is still in the history of the list
-export async function deleteItem(id) {
-  const item = Item.createWithoutData(id);
-  item.set("deleted", true);
-  await item.save();
-}
-
 // check or uncheck an item, and remember who checked it
 export async function setDone(id, done) {
   const item = Item.createWithoutData(id);
@@ -100,4 +92,15 @@ export async function setDone(id, done) {
     item.unset("checkedBy");
   }
   await item.save();
+}
+
+// mark items as deleted (one or many, in one request):
+// they leave the list, but they stay in the database, so their names stay in the history
+export async function deleteItems(ids) {
+  const items = ids.map((id) => {
+    const item = Item.createWithoutData(id);
+    item.set("deleted", true);
+    return item;
+  });
+  await Parse.Object.saveAll(items);
 }
