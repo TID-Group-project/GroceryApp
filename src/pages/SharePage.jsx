@@ -15,6 +15,7 @@ import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 import Button from "../components/common/Button";
 import ConfirmModal from "../components/common/ConfirmModal";
@@ -25,6 +26,7 @@ import {
   getListMembers,
   removeMemberFromList,
   removeAllOtherMembers,
+  leaveList,
 } from "../services/memberService";
 
 export default function SharePage({ listId: propListId }) {
@@ -43,8 +45,9 @@ export default function SharePage({ listId: propListId }) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [confirmRemoveAllOpen, setConfirmRemoveAllOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
 
-  // Used by the two confirm pop-ups
+  // Used by the confirm pop-ups
   const [submitting, setSubmitting] = useState(false);
 
   async function loadPageData() {
@@ -102,24 +105,40 @@ export default function SharePage({ listId: propListId }) {
     }
   }
 
+  // a member (not the owner) leaves the list, then goes back to the home screen
+  async function handleConfirmLeave() {
+    // my row in ListMember: leaveList needs it to delete it
+    const me = members.find((m) => m.userId === currentUser?.id);
+    try {
+      setSubmitting(true);
+      await leaveList(activeListId, me?.memberRecordId);
+      navigate("/"); // the list is not mine anymore: I cannot open it
+    } catch (err) {
+      setConfirmLeaveOpen(false);
+      setError(err.message || "Could not leave the list.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const isOwner = Boolean(currentUser?.id && currentUser.id === ownerId);
   const hasOtherMembers = members.some((m) => m.userId !== ownerId);
 
   return (
     <Container>
-      {/* Top Navigation: Home on the left, Back to list on the right */}
+      {/* Top Navigation */}
       <Stack
         direction="row"
         sx={{ justifyContent: "space-between", alignItems: "center" }}
       >
-        <IconButton aria-label="Go to home" onClick={() => navigate("/")}>
-          <HomeOutlinedIcon />
-        </IconButton>
         <IconButton
           aria-label="Back to list"
           onClick={() => navigate(`/lists/${activeListId}`)}
         >
           <ArrowBackIcon />
+        </IconButton>
+        <IconButton aria-label="Go to home" onClick={() => navigate(`/`)}>
+          <HomeOutlinedIcon />
         </IconButton>
       </Stack>
 
@@ -183,15 +202,28 @@ export default function SharePage({ listId: propListId }) {
       </List>
 
       {/* Bottom Action: Remove all other members (owner only) */}
-      {isOwner && (
+      {isOwner && hasOtherMembers && (
         <Button
           variant="outlined"
           color="error"
           fullWidth
-          disabled={submitting || !hasOtherMembers}
+          disabled={submitting}
           onClick={() => setConfirmRemoveAllOpen(true)}
         >
           Remove all members
+        </Button>
+      )}
+
+      {/* Bottom Action: leave the list (members only) */}
+      {!isOwner && !loading && (
+        <Button
+          variant="outlined"
+          fullWidth
+          startIcon={<LogoutOutlinedIcon />}
+          disabled={submitting}
+          onClick={() => setConfirmLeaveOpen(true)}
+        >
+          Leave list
         </Button>
       )}
 
@@ -228,6 +260,19 @@ export default function SharePage({ listId: propListId }) {
         busyLabel="Removing..."
         saving={submitting}
         onConfirm={handleConfirmRemoveAll}
+      />
+
+      {/* Leave the list (members only) */}
+      <ConfirmModal
+        open={confirmLeaveOpen}
+        onClose={() => setConfirmLeaveOpen(false)}
+        title={`Leave "${listName}"?`}
+        text="You won't see or edit this list anymore. The other members keep it."
+        confirmLabel="Leave"
+        busyLabel="Leaving…"
+        color="primary"
+        saving={submitting}
+        onConfirm={handleConfirmLeave}
       />
     </Container>
   );

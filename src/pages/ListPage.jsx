@@ -12,7 +12,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
-import { loadList } from "../services/listService";
+import { loadList, renameList } from "../services/listService";
 import {
   loadItems,
   loadHistory,
@@ -22,7 +22,7 @@ import {
 } from "../services/itemService";
 import ItemInput from "../components/list/ItemInput";
 import ItemRow from "../components/list/ItemRow";
-import RenameListModal from "../components/list/RenameListModal";
+import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
 import SharedWithBar from "../components/list/SharedWithBar";
@@ -38,6 +38,7 @@ function ListPage() {
   const [history, setHistory] = useState([]); // every name used in THIS list
   const [members, setMembers] = useState([]); // people on this list (owner included)
   const [error, setError] = useState("");
+  const isShared = members.length > 1; // owner + at least one other person
 
   // Load the list, its items and its history when the page opens
   useEffect(() => {
@@ -62,6 +63,23 @@ function ListPage() {
     }
     load();
   }, [listId]);
+
+  // polling: on a shared list, load the items again every 5 seconds,
+  // so changes made by other members appear without a reload
+  useEffect(() => {
+    if (!list || !isShared) return; // personal list: nobody else can change it
+
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return; // page not on screen: skip
+      try {
+        setItems(await loadItems(list));
+      } catch {
+        // ignore: we try again in 5 seconds
+      }
+    }, 5000);
+
+    return () => clearInterval(timer); // stop when the user leaves the page
+  }, [list, isShared]);
 
   async function handleAdd(name) {
     setError("");
@@ -158,9 +176,8 @@ function ListPage() {
     (name) => !onList.includes(name.toLowerCase()),
   );
 
-  // show who bought an item only on a shared list (owner + at least one person)
+  // show who bought an item only on a shared list
   const me = getCurrentUser();
-  const isShared = members.length > 1;
   const boughtCount = items.filter((item) => item.done).length;
 
   function boughtByLabel(item) {
@@ -170,15 +187,15 @@ function ListPage() {
 
   return (
     <Container>
-      <Stack direction="row" sx={{ justifyContent: "flex-end", gap: 1 }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+        <IconButton aria-label="Back to home" onClick={() => navigate("/")}>
+          <ArrowBackIcon />
+        </IconButton>
         <IconButton
           aria-label="Share list"
           onClick={() => navigate(`/lists/${listId}/share`)}
         >
           <PersonAddOutlinedIcon />
-        </IconButton>
-        <IconButton aria-label="Close list" onClick={() => navigate("/home")}>
-          <ArrowBackIcon />
         </IconButton>
       </Stack>
 
@@ -246,13 +263,22 @@ function ListPage() {
         ))}
       </List>
 
-      <RenameListModal
-        open={renameOpen}
-        onClose={() => setRenameOpen(false)}
-        listId={listId}
-        currentName={listName}
-        onRenamed={setListName}
-      />
+      {/* Mounted only while open, so the field starts with the current name. */}
+      {renameOpen && (
+        <ListNameModal
+          open
+          onClose={() => setRenameOpen(false)}
+          title="Rename list"
+          initialName={listName}
+          submitLabel="Save"
+          busyLabel="Saving…"
+          errorMessage="Could not rename the list. Try again."
+          onSave={async (name) => {
+            await renameList(listId, name);
+            setListName(name);
+          }}
+        />
+      )}
     </Container>
   );
 }

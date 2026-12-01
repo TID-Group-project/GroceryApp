@@ -1,26 +1,29 @@
-import { useEffect, useState } from "react";
+// components/list/ListNameModal.jsx
+// One pop-up for typing a list name, used both to create and to rename a list.
+// It only handles the name; the parent decides what saving means (onSave).
+import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import Stack from "@mui/material/Stack";
 import Button from "../common/Button";
 import TextInput from "../common/TextInput";
 import Modal from "../common/Modal";
-import { addList } from "../../services/listService";
 
 const MAX_LIST_NAME_LENGTH = 30;
 
-function NewListModal({ open, onClose, onCreated }) {
-  const [name, setName] = useState("");
+function ListNameModal({
+  open,
+  onClose,
+  title,
+  initialName = "",
+  submitLabel,
+  busyLabel,
+  errorMessage,
+  onSave, // async (name) => { ... }
+}) {
+  const [name, setName] = useState(initialName);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setSubmitted(false);
-      setError("");
-    }
-  }, [open]);
 
   const nameError =
     name.trim() === ""
@@ -37,18 +40,17 @@ function NewListModal({ open, onClose, onCreated }) {
 
     try {
       setSaving(true);
-      const newList = await addList(name.trim());
-      onCreated(newList);
+      await onSave(name.trim());
       onClose();
     } catch {
-      setError("Could not create the list. Try again.");
+      setError(errorMessage);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="New list">
+    <Modal open={open} onClose={onClose} title={title}>
       <Stack component="form" spacing={2} onSubmit={handleSubmit} noValidate>
         {error && <Alert severity="error">{error}</Alert>}
         <TextInput
@@ -61,11 +63,11 @@ function NewListModal({ open, onClose, onCreated }) {
           error={submitted ? nameError : ""}
         />
         <Button type="submit" disabled={saving} fullWidth>
-          {saving ? "Creating…" : "Create"}
+          {saving ? busyLabel : submitLabel}
         </Button>
       </Stack>
     </Modal>
   );
 }
 
-export default NewListModal;
+export default ListNameModal;
