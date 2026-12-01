@@ -8,6 +8,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
+import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
@@ -126,15 +127,17 @@ export default function SharePage({ listId: propListId }) {
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      {/* Add People Button */}
-      <Button
-        variant="outlined"
-        fullWidth
-        startIcon={<PersonAddOutlinedIcon />}
-        onClick={() => setAddModalOpen(true)}
-      >
-        Add people
-      </Button>
+      {/* Add People Button (owner only) */}
+      {isOwner && (
+        <Button
+          variant="outlined"
+          fullWidth
+          startIcon={<PersonAddOutlinedIcon />}
+          onClick={() => setAddModalOpen(true)}
+        >
+          Add people
+        </Button>
+      )}
 
       {/* Current Members List */}
       <List>
@@ -165,7 +168,12 @@ export default function SharePage({ listId: propListId }) {
                   <PersonOutlineIcon />
                 </ListItemIcon>
                 <ListItemText
-                  primary={isYou ? "You" : member.username}
+                  primary={
+                    <>
+                      {isYou ? "You" : member.username}
+                      {member.isOwner && <Chip label="Admin" size="small" />}
+                    </>
+                  }
                   slotProps={{ primary: { variant: "h4" } }}
                 />
               </ListItem>
@@ -187,14 +195,16 @@ export default function SharePage({ listId: propListId }) {
         </Button>
       )}
 
-      {/* Search & select people to share with */}
-      <AddPeopleModal
-        open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        listId={activeListId}
-        memberIds={members.map((m) => m.userId)}
-        onShared={loadPageData}
-      />
+      {/* Search & select people to share with (owner only) */}
+      {isOwner && (
+        <AddPeopleModal
+          open={addModalOpen}
+          onClose={() => setAddModalOpen(false)}
+          listId={activeListId}
+          memberIds={members.map((m) => m.userId)}
+          onShared={loadPageData}
+        />
+      )}
 
       {/* Remove one member */}
       <ConfirmModal

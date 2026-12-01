@@ -157,6 +157,16 @@ const theme = createTheme({
           gap: `${space[6]}px`,
         },
       },
+      variants: [
+        {
+          props: { className: "centered" },
+          style: {
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+          },
+        },
+      ],
     },
 
     // Icon buttons (the X in the pop-up, and later the trash and people icons)

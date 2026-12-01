@@ -69,39 +69,61 @@ export async function getAvailableUsers(existingUserIds = []) {
     query.notContainedIn("objectId", existingUserIds);
   }
   const users = await query.find();
-  return users.map((u) => ({
-    id: u.id,
-    username: u.get("username"),
-  }));
+  return users
+    .map((u) => ({
+      id: u.id,
+      username: u.get("username"),
+    }))
+    .sort((a, b) => a.username.localeCompare(b.username));
 }
 
-// Shares the list with an array of selected users ({ id, username })
+// Shares the list with an array of selected users ({ id, username }) — owner only
 export async function addMembersToList(listId, selectedUsers) {
+  const currentUser = Parse.User.current();
   const list = await new Parse.Query(List).get(listId);
-  const items = await new Parse.Query(Item).equalTo("list", list).find();
+  const owner = list.get("owner");
 
-  const listAcl = list.getACL() ?? new Parse.ACL(Parse.User.current());
+  if (!currentUser || owner?.id !== currentUser.id) {
+    throw new Error("Only the list owner can add members.");
+  }
+
+  const [items, existingRows] = await Promise.all([
+    new Parse.Query(Item).equalTo("list", list).find(),
+    new Parse.Query(ListMember).equalTo("list", list).find(),
+  ]);
+
+  const existingMemberIds = new Set(
+    existingRows.map((r) => r.get("user")?.id).filter(Boolean),
+  );
+  if (owner?.id) existingMemberIds.add(owner.id);
+
+  const listAcl = list.getACL() ?? new Parse.ACL(currentUser);
   const objectsToSave = [];
 
   for (const friend of selectedUsers) {
+    if (existingMemberIds.has(friend.id)) continue;
+
     const friendPointer = Parse.User.createWithoutData(friend.id);
 
     // Grant read & write access on the list and all its items
     listAcl.setReadAccess(friend.id, true);
     listAcl.setWriteAccess(friend.id, true);
 
-    // Create ListMember row
+    // Create ListMember row with owner + member access
     const member = new ListMember();
     member.set("list", list);
     member.set("user", friendPointer);
 
-    const memberAcl = new Parse.ACL(Parse.User.current());
+    const memberAcl = new Parse.ACL(owner);
     memberAcl.setReadAccess(friend.id, true);
     memberAcl.setWriteAccess(friend.id, true);
     member.setACL(memberAcl);
 
     objectsToSave.push(member);
+    existingMemberIds.add(friend.id);
   }
+
+  if (objectsToSave.length === 0) return;
 
   list.setACL(listAcl);
   items.forEach((item) => item.setACL(listAcl));
