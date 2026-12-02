@@ -135,6 +135,9 @@ const theme = createTheme({
             backgroundColor: color.surface,
             backgroundImage: "none",
             margin: `${space[4]}px`,
+            display: "flex",
+            flexDirection: "column",
+            gap: `${space[4]}px`,
           },
         },
       },
@@ -147,12 +150,23 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           maxWidth: layout.pageWidth,
+          minHeight: "100vh",
           padding: `${space[6]}px`,
           display: "flex",
           flexDirection: "column",
           gap: `${space[6]}px`,
         },
       },
+      variants: [
+        {
+          props: { className: "centered" },
+          style: {
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+          },
+        },
+      ],
     },
 
     // Icon buttons (the X in the pop-up, and later the trash and people icons)
@@ -180,9 +194,16 @@ const theme = createTheme({
           backgroundColor: color.surface,
           border: `${size.fieldBorder}px solid ${color.border}`,
           "&:hover": { backgroundColor: color.primarySoft },
+          "&.Mui-selected": {
+            backgroundColor: color.primarySoft,
+            "&:hover": { backgroundColor: color.primarySoft },
+          },
           "&:focus-visible": {
             outline: `${size.focusRing}px solid ${color.onyx}`,
             outlineOffset: `${size.focusRingGap}px`,
+          },
+          "&.MuiListItem-secondaryAction > .MuiListItemButton-root": {
+            paddingRight: `${size.tapTarget + space[4]}px`,
           },
         },
       },
@@ -196,6 +217,10 @@ const theme = createTheme({
           display: "flex",
           flexDirection: "column",
           gap: `${space[3]}px`,
+          ".MuiDialog-paper &": {
+            maxHeight: layout.modalListMaxHeight,
+            overflowY: "auto",
+          },
         },
       },
     },
@@ -206,7 +231,70 @@ const theme = createTheme({
           minHeight: size.listRow,
           backgroundColor: color.surface,
           borderRadius: `${radius.md}px`,
+          border: `${size.fieldBorder}px solid ${color.border}`,
           marginBottom: `${space[2]}px`,
+          "&.MuiListItem-padding": {},
+          "&:not(.MuiListItem-padding)": {
+            border: "none",
+            backgroundColor: "transparent",
+          },
+        },
+      },
+    },
+
+    MuiListItemIcon: {
+      styleOverrides: {
+        root: {
+          minWidth: 40,
+          color: color.onyx,
+        },
+      },
+    },
+
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          backgroundColor: color.primarySoft,
+          color: color.onyx,
+          borderRadius: `${radius.sm}px`,
+          ...textStyle(text.caption),
+          height: 28,
+          marginLeft: `${space[2]}px`,
+        },
+        icon: { color: "inherit", fontSize: size.iconSmall },
+      },
+    },
+    MuiMenu: {
+      styleOverrides: {
+        paper: {
+          borderRadius: `${radius.md}px`,
+          backgroundColor: color.surface,
+          border: `${size.fieldBorder}px solid ${color.border}`,
+          boxShadow: "none",
+        },
+        // your MuiList override adds a 12 px gap, which a menu doesn't need
+        list: { padding: `${space[1]}px 0`, gap: 0 },
+      },
+    },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: {
+          minHeight: size.tapTarget,
+          gap: `${space[3]}px`,
+          // icons take the colour of the text, so "Delete list" is red as a whole
+          "& .MuiListItemIcon-root": { minWidth: 0, color: "inherit" },
+        },
+      },
+    },
+
+    MuiLink: {
+      styleOverrides: {
+        root: {
+          minHeight: size.tapTarget,
+          padding: `0 ${space[2]}px`,
+          // a disabled link is not shown, but keeps its space,
+          // so the page does not move when it appears
+          "&:disabled": { visibility: "hidden" },
         },
       },
     },
