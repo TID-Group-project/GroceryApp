@@ -56,6 +56,7 @@ export default function SharePage({ listId: propListId }) {
         getListDetails(activeListId),
         getListMembers(activeListId),
       ]);
+      setError(""); // data arrived: remove any old error
       setListName(details.name);
       setOwnerId(details.ownerId);
       setMembers(memberList);
@@ -66,8 +67,13 @@ export default function SharePage({ listId: propListId }) {
     }
   }
 
+  // load the list name and the members when the page opens
   useEffect(() => {
-    loadPageData();
+    async function load() {
+      await loadPageData();
+    }
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeListId]);
 
   async function handleConfirmRemove() {
