@@ -59,7 +59,7 @@ function ListNameModal({
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
-          slotProps={{ input: { maxLength: MAX_LIST_NAME_LENGTH } }}
+          slotProps={{ htmlInput: { maxLength: MAX_LIST_NAME_LENGTH } }}
           error={submitted ? nameError : ""}
         />
         <Button type="submit" disabled={saving} fullWidth>

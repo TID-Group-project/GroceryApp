@@ -23,20 +23,14 @@ function AddPeopleModal({ open, onClose, listId, memberIds, onShared }) {
   const [users, setUsers] = useState([]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // every time the modal opens: reset the form and load the users
+  // runs once, when the pop-up opens (it is mounted only while open)
   useEffect(() => {
-    if (!open) return;
-    setQuery("");
-    setSelected([]);
-    setError("");
-
     async function load() {
       try {
-        setLoading(true);
         setUsers(await getAvailableUsers(memberIds));
       } catch (err) {
         setError(err.message || "Could not load users.");
@@ -45,7 +39,8 @@ function AddPeopleModal({ open, onClose, listId, memberIds, onShared }) {
       }
     }
     load();
-  }, [open]); // memberIds is only read when the modal opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleToggle(user) {
     setSelected((prev) =>

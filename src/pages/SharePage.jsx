@@ -52,8 +52,6 @@ export default function SharePage({ listId: propListId }) {
 
   async function loadPageData() {
     try {
-      setLoading(true);
-      setError("");
       const [details, memberList] = await Promise.all([
         getListDetails(activeListId),
         getListMembers(activeListId),
@@ -227,8 +225,8 @@ export default function SharePage({ listId: propListId }) {
         </Button>
       )}
 
-      {/* Search & select people to share with (owner only) */}
-      {isOwner && (
+      {/* Mounted only while open, so it always starts empty */}
+      {isOwner && addModalOpen && (
         <AddPeopleModal
           open={addModalOpen}
           onClose={() => setAddModalOpen(false)}

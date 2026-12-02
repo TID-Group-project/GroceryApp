@@ -12,6 +12,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
 import Link from "@mui/material/Link";
+import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
 import { loadList, renameList } from "../services/listService";
 import {
   loadItems,
@@ -178,6 +179,7 @@ function ListPage() {
 
   // show who bought an item only on a shared list
   const me = getCurrentUser();
+  const isOwner = list?.get("owner")?.id === me?.id;
   const boughtCount = items.filter((item) => item.done).length;
 
   function boughtByLabel(item) {
@@ -191,11 +193,12 @@ function ListPage() {
         <IconButton aria-label="Back to home" onClick={() => navigate("/")}>
           <ArrowBackIcon />
         </IconButton>
+        {/* owner: add people / member: see members and leave */}
         <IconButton
-          aria-label="Share list"
+          aria-label={isOwner ? "Share list" : "List members"}
           onClick={() => navigate(`/lists/${listId}/share`)}
         >
-          <PersonAddOutlinedIcon />
+          {isOwner ? <PersonAddOutlinedIcon /> : <PeopleOutlinedIcon />}
         </IconButton>
       </Stack>
 

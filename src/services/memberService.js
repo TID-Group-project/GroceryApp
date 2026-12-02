@@ -88,7 +88,7 @@ export async function addMembersToList(listId, selectedUsers) {
   }
 
   const [items, existingRows] = await Promise.all([
-    new Parse.Query(Item).equalTo("list", list).find(),
+    new Parse.Query(Item).equalTo("list", list).limit(1000).find(),
     new Parse.Query(ListMember).equalTo("list", list).find(),
   ]);
 
@@ -134,7 +134,10 @@ export async function addMembersToList(listId, selectedUsers) {
 // Removes a single member from the list and revokes their ACL access
 export async function removeMemberFromList(listId, memberRecordId, userId) {
   const list = await new Parse.Query(List).get(listId);
-  const items = await new Parse.Query(Item).equalTo("list", list).find();
+  const items = await new Parse.Query(Item)
+    .equalTo("list", list)
+    .limit(1000)
+    .find();
 
   // Revoke read & write access
   const listAcl = list.getACL();
@@ -161,7 +164,10 @@ export async function leaveList(listId, memberRecordId) {
 export async function removeAllOtherMembers(listId) {
   const list = await new Parse.Query(List).get(listId);
   const ownerId = list.get("owner")?.id;
-  const items = await new Parse.Query(Item).equalTo("list", list).find();
+  const items = await new Parse.Query(Item)
+    .equalTo("list", list)
+    .limit(1000)
+    .find();
   const memberRows = await new Parse.Query(ListMember)
     .equalTo("list", list)
     .find();
