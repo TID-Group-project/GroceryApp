@@ -118,7 +118,7 @@ export async function addMembersToList(listId, selectedUsers) {
     member.set("user", friendPointer);
 
     const memberAcl = new Parse.ACL(owner);
-    memberAcl.setReadAccess(friend.id, true);
+    memberAcl.setPublicReadAccess(true); // every member must see who is on the list
     memberAcl.setWriteAccess(friend.id, true);
     member.setACL(memberAcl);
 
@@ -131,7 +131,20 @@ export async function addMembersToList(listId, selectedUsers) {
   list.setACL(listAcl);
   items.forEach((item) => item.setACL(listAcl));
 
-  await Parse.Object.saveAll([list, ...items, ...objectsToSave]);
+  // fix the rows created before: every member must be able to read them
+  existingRows.forEach((row) => {
+    const acl = row.getACL();
+    if (acl) {
+      acl.setPublicReadAccess(true);
+      row.setACL(acl);
+    }
+  });
+  await Parse.Object.saveAll([
+    list,
+    ...items,
+    ...existingRows,
+    ...objectsToSave,
+  ]);
 }
 
 // Removes a single member from the list and revokes their ACL access

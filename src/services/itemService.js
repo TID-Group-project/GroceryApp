@@ -32,6 +32,7 @@ export async function loadHistory(list) {
   const results = await new Parse.Query(Item)
     .equalTo("list", list)
     .descending("createdAt")
+    .limit(1000) // Parse returns only 100 rows by default
     .find();
 
   const seen = new Set();
@@ -48,6 +49,9 @@ export async function loadHistory(list) {
 }
 
 export async function addItem(list, name) {
+  // reload the list: its members may have changed since the page opened,
+  // and the new item must get the permissions of the list as it is now
+  await list.fetch();
   // look at the rows this list already has, and compare the names
   // without caring about capital letters
   const rows = await new Parse.Query(Item)
