@@ -1,4 +1,5 @@
 import Parse from "./backend.js";
+import { findAll } from "./queryHelpers.js";
 
 const Item = Parse.Object.extend("Item");
 
@@ -16,12 +17,13 @@ function toItem(item) {
 
 // the items that are on the list (the deleted ones are not)
 export async function loadItems(list) {
-  const results = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .notEqualTo("deleted", true) // also matches old rows with no value
-    .include("checkedBy") // so we also get the name of who checked it
-    .ascending("createdAt")
-    .find();
+  const results = await findAll(
+    new Parse.Query(Item)
+      .equalTo("list", list)
+      .notEqualTo("deleted", true) // also matches old rows with no value
+      .include("checkedBy") // so we also get the name of who checked it
+      .ascending("createdAt"),
+  );
 
   return results.map(toItem);
 }
@@ -29,10 +31,9 @@ export async function loadItems(list) {
 // names of every item ever added to THIS list, deleted ones too,
 // newest first, without repeated names
 export async function loadHistory(list) {
-  const results = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .descending("createdAt")
-    .find();
+  const results = await findAll(
+    new Parse.Query(Item).equalTo("list", list).descending("createdAt"),
+  );
 
   const seen = new Set();
   const names = [];
@@ -48,12 +49,9 @@ export async function loadHistory(list) {
 }
 
 export async function addItem(list, name) {
-  // look at the rows this list already has, and compare the names
-  // without caring about capital letters
-  const rows = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
+  const rows = await findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
 
   const sameName = rows.filter(
     (row) => (row.get("name") ?? "").toLowerCase() === name.toLowerCase(),
