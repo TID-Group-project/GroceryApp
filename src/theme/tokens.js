@@ -18,7 +18,13 @@ export const tokens = {
   },
 
   // spacing
-  space: { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 },
+  space: {
+    1: 4,
+    2: 8,
+    3: 12,
+    4: 16,
+    6: 24,
+  },
 
   // radius (px)
   radius: {
@@ -31,7 +37,6 @@ export const tokens = {
   size: {
     tapTarget: 48, // buttons, checkbox area, icon buttons, delete button
     listRow: 56, // minimum list row height
-    icon: 24,
     iconSmall: 16, // for eror messages icon
     focusRing: 3,
     focusRingGap: 2,

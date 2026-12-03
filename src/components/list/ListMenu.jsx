@@ -16,7 +16,7 @@ function ListMenu({ anchorEl, isOwner, onClose, onRename, onDelete, onLeave }) {
         <ListItemIcon>
           <EditOutlinedIcon />
         </ListItemIcon>
-        <ListItemText>Rename</ListItemText>
+        <ListItemText>Edit</ListItemText>
       </MenuItem>
 
       {isOwner ? (

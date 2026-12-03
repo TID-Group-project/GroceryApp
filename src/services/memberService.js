@@ -1,5 +1,6 @@
 // The only file that talks to Parse about list members and sharing.
 import Parse from "./backend";
+import { findAll } from "./queryHelpers.js";
 
 const List = Parse.Object.extend("List");
 const Item = Parse.Object.extend("Item");
@@ -27,10 +28,12 @@ export async function getListMembers(listId) {
   const owner = list.get("owner");
 
   // 2. Fetch all ListMember rows for this list
-  const memberQuery = new Parse.Query(ListMember);
-  memberQuery.equalTo("list", listPointer);
-  memberQuery.include("user");
-  const rows = await memberQuery.find();
+  const rows = await findAll(
+    new Parse.Query(ListMember)
+      .equalTo("list", listPointer)
+      .include("user")
+      .ascending("createdAt"),
+  );
 
   const members = [];
 
@@ -68,7 +71,7 @@ export async function getAvailableUsers(existingUserIds = []) {
   if (existingUserIds.length > 0) {
     query.notContainedIn("objectId", existingUserIds);
   }
-  const users = await query.find();
+  const users = await findAll(query);
   return users
     .map((u) => ({
       id: u.id,
@@ -77,10 +80,7 @@ export async function getAvailableUsers(existingUserIds = []) {
     .sort((a, b) => a.username.localeCompare(b.username));
 }
 
-// Shares the list with an array of selected users ({ id, username }) — owner only
-// limit(1000): without it, Parse returns only the first 100 rows.
-// Items are never really deleted (we only mark them as deleted),
-// so an old list can have more than 100, and the others would keep the old permissions.
+// findAll fetches every page, so lists with more than 100 (or 1000) rows are fully updated.
 export async function addMembersToList(listId, selectedUsers) {
   const currentUser = Parse.User.current();
   const list = await new Parse.Query(List).get(listId);
@@ -91,8 +91,10 @@ export async function addMembersToList(listId, selectedUsers) {
   }
 
   const [items, existingRows] = await Promise.all([
-    new Parse.Query(Item).equalTo("list", list).limit(1000).find(),
-    new Parse.Query(ListMember).equalTo("list", list).find(),
+    findAll(new Parse.Query(Item).equalTo("list", list).ascending("createdAt")),
+    findAll(
+      new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
+    ),
   ]);
 
   const existingMemberIds = new Set(
@@ -120,6 +122,7 @@ export async function addMembersToList(listId, selectedUsers) {
     const memberAcl = new Parse.ACL(owner);
     memberAcl.setReadAccess(friend.id, true);
     memberAcl.setWriteAccess(friend.id, true);
+    memberAcl.setPublicReadAccess(true);
     member.setACL(memberAcl);
 
     objectsToSave.push(member);
@@ -137,10 +140,9 @@ export async function addMembersToList(listId, selectedUsers) {
 // Removes a single member from the list and revokes their ACL access
 export async function removeMemberFromList(listId, memberRecordId, userId) {
   const list = await new Parse.Query(List).get(listId);
-  const items = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
+  const items = await findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
 
   // Revoke read & write access
   const listAcl = list.getACL();
@@ -167,13 +169,12 @@ export async function leaveList(listId, memberRecordId) {
 export async function removeAllOtherMembers(listId) {
   const list = await new Parse.Query(List).get(listId);
   const ownerId = list.get("owner")?.id;
-  const items = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
-  const memberRows = await new Parse.Query(ListMember)
-    .equalTo("list", list)
-    .find();
+  const items = await findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
+  const memberRows = await findAll(
+    new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
+  );
 
   const rowsToDestroy = [];
   const listAcl = list.getACL();

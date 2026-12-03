@@ -16,8 +16,8 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
-
 import Button from "../components/common/Button";
+import LabeledIconButton from "../components/common/LabeledIconButton";
 import ConfirmModal from "../components/common/ConfirmModal";
 import AddPeopleModal from "../components/list/AddPeopleModal";
 import { getCurrentUser } from "../services/authService";
@@ -135,15 +135,16 @@ export default function SharePage({ listId: propListId }) {
         direction="row"
         sx={{ justifyContent: "space-between", alignItems: "center" }}
       >
-        <IconButton
-          aria-label="Back to list"
+        <LabeledIconButton
+          icon={<ArrowBackIcon />}
+          label="Back"
           onClick={() => navigate(`/lists/${activeListId}`)}
-        >
-          <ArrowBackIcon />
-        </IconButton>
-        <IconButton aria-label="Go to home" onClick={() => navigate(`/`)}>
-          <HomeOutlinedIcon />
-        </IconButton>
+        />
+        <LabeledIconButton
+          icon={<HomeOutlinedIcon />}
+          label="Home"
+          onClick={() => navigate(`/`)}
+        />
       </Stack>
 
       <Typography variant="h2">List Members ({members.length})</Typography>

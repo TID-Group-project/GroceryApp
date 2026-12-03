@@ -6,11 +6,11 @@ import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
-import IconButton from "@mui/material/IconButton";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import Parse from "../services/backend.js";
 import Button from "../components/common/Button.jsx";
+import LabeledIconButton from "../components/common/LabeledIconButton.jsx";
 import ConfirmModal from "../components/common/ConfirmModal.jsx";
 import ListCard from "../components/list/ListCard.jsx";
 import ListMenu from "../components/list/ListMenu.jsx";
@@ -124,13 +124,12 @@ function HomePage() {
 
   return (
     <Container>
-      <IconButton
-        aria-label="Log out"
+      <LabeledIconButton
+        icon={<LogoutOutlinedIcon />}
+        label="Log out"
         sx={{ alignSelf: "flex-end" }}
         onClick={() => setLogoutOpen(true)}
-      >
-        <LogoutOutlinedIcon />
-      </IconButton>
+      />
 
       <Typography variant="h1">Hello {username}</Typography>
 
