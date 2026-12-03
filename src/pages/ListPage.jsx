@@ -6,13 +6,12 @@ import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
-import IconButton from "@mui/material/IconButton";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
+import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
-import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
 import { loadList, renameList } from "../services/listService";
 import {
   loadItems,
@@ -27,6 +26,9 @@ import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
 import SharedWithBar from "../components/list/SharedWithBar";
+import AddPeopleModal from "../components/list/AddPeopleModal";
+import Button from "../components/common/Button";
+import LabeledIconButton from "../components/common/LabeledIconButton";
 
 function ListPage() {
   const navigate = useNavigate();
@@ -35,6 +37,7 @@ function ListPage() {
   const [list, setList] = useState(null); // Parse List object
   const [listName, setListName] = useState(""); // shown in the title, changes on rename
   const [renameOpen, setRenameOpen] = useState(false);
+  const [addPeopleOpen, setAddPeopleOpen] = useState(false);
   const [items, setItems] = useState([]); // items on the list
   const [history, setHistory] = useState([]); // every name used in THIS list
   const [members, setMembers] = useState([]); // people on this list (owner included)
@@ -81,6 +84,21 @@ function ListPage() {
 
     return () => clearInterval(timer); // stop when the user leaves the page
   }, [list, isShared]);
+
+  // after sharing: reload the list too, because its ACL changed and new items
+  // copy the ACL of this object (a stale one would lock the new members out)
+  async function handleShared() {
+    try {
+      const [freshList, freshMembers] = await Promise.all([
+        loadList(listId),
+        getListMembers(listId),
+      ]);
+      setList(freshList);
+      setMembers(freshMembers);
+    } catch {
+      setError("Could not refresh the list. Reload the page.");
+    }
+  }
 
   async function handleAdd(name) {
     setError("");
@@ -189,37 +207,58 @@ function ListPage() {
 
   return (
     <Container>
-      <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-        <IconButton aria-label="Back to home" onClick={() => navigate("/")}>
-          <ArrowBackIcon />
-        </IconButton>
-        {/* owner: add people / member: see members and leave */}
-        <IconButton
-          aria-label={isOwner ? "Share list" : "List members"}
-          onClick={() => navigate(`/lists/${listId}/share`)}
-        >
-          {isOwner ? <PersonAddOutlinedIcon /> : <PeopleOutlinedIcon />}
-        </IconButton>
-      </Stack>
+      <LabeledIconButton
+        icon={<ArrowBackIcon />}
+        label="Back"
+        onClick={() => navigate("/")}
+        sx={{ alignSelf: "flex-start" }}
+      />
 
       <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
         <Typography variant="h2" sx={{ flex: 1, minWidth: 0 }}>
           {listName}
         </Typography>
-        <IconButton
-          aria-label="Rename list"
+        <LabeledIconButton
+          icon={<EditOutlinedIcon />}
+          label="Edit"
+          circled={false}
+          aria-label="Edit list"
           onClick={() => setRenameOpen(true)}
-        >
-          <EditOutlinedIcon />
-        </IconButton>
+        />
       </Stack>
 
-      {isShared && (
-        <SharedWithBar
-          members={members}
-          currentUserId={me?.id}
-          onClick={() => navigate(`/lists/${listId}/share`)}
-        />
+      {isShared ? (
+        <Stack direction="row" sx={{ alignItems: "center", gap: 2 }}>
+          {/* the bar takes the free width; the Add button sits beside it */}
+          <Box sx={{ flex: 1, minWidth: 0, "& .MuiListItem-root": { mb: 0 } }}>
+            <SharedWithBar
+              members={members}
+              currentUserId={me?.id}
+              onClick={() => navigate(`/lists/${listId}/share`)}
+            />
+          </Box>
+          {/* owner: add people / member: see the members and leave */}
+          {isOwner && (
+            <LabeledIconButton
+              icon={<PersonAddOutlinedIcon />}
+              label="Add people"
+              circled={false}
+              onClick={() => setAddPeopleOpen(true)}
+            />
+          )}
+        </Stack>
+      ) : (
+        // not shared yet: there is no bar, so the owner gets a button instead
+        isOwner && (
+          <Button
+            variant="outlined"
+            fullWidth
+            startIcon={<PersonAddOutlinedIcon />}
+            onClick={() => setAddPeopleOpen(true)}
+          >
+            Add people
+          </Button>
+        )
       )}
 
       <ItemInput onAdd={handleAdd} suggestions={suggestions} />
@@ -265,6 +304,17 @@ function ListPage() {
           />
         ))}
       </List>
+
+      {/* Mounted only while open, so it always starts empty. */}
+      {isOwner && addPeopleOpen && (
+        <AddPeopleModal
+          open
+          onClose={() => setAddPeopleOpen(false)}
+          listId={listId}
+          memberIds={members.map((m) => m.userId)}
+          onShared={handleShared}
+        />
+      )}
 
       {/* Mounted only while open, so the field starts with the current name. */}
       {renameOpen && (
