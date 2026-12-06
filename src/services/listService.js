@@ -1,4 +1,5 @@
 import Parse from "./backend.js";
+import { findAll } from "./queryHelpers.js";
 
 const List = Parse.Object.extend("List");
 const Item = Parse.Object.extend("Item");
@@ -32,14 +33,12 @@ export async function renameList(listId, name) {
 // Only the owner may do this (the ACL of the list allows it).
 export async function deleteList(listId) {
   const list = await new Parse.Query(List).get(listId);
-  const items = await new Parse.Query(Item)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
-  const members = await new Parse.Query(ListMember)
-    .equalTo("list", list)
-    .limit(1000)
-    .find();
+  const items = await findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
+  const members = await findAll(
+    new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
+  );
 
   await Parse.Object.destroyAll([...items, ...members, list]);
 }
@@ -53,20 +52,27 @@ export async function loadAllUserLists() {
   const currentUser = Parse.User.current();
 
   const [ownedLists, sharedWithMeRows] = await Promise.all([
-    new Parse.Query(List).equalTo("owner", currentUser).find(),
-    new Parse.Query(ListMember)
-      .equalTo("user", currentUser)
-      .include("list")
-      .find(),
+    findAll(
+      new Parse.Query(List)
+        .equalTo("owner", currentUser)
+        .ascending("createdAt"),
+    ),
+    findAll(
+      new Parse.Query(ListMember)
+        .equalTo("user", currentUser)
+        .include("list")
+        .ascending("createdAt"),
+    ),
   ]);
 
   // Count the other members of each owned list in ListMember
   const memberCounts = {};
   if (ownedLists.length > 0) {
-    const memberRows = await new Parse.Query(ListMember)
-      .containedIn("list", ownedLists)
-      .limit(1000)
-      .find();
+    const memberRows = await findAll(
+      new Parse.Query(ListMember)
+        .containedIn("list", ownedLists)
+        .ascending("createdAt"),
+    );
 
     for (const row of memberRows) {
       const listId = row.get("list")?.id;
