@@ -49,6 +49,8 @@ export async function loadHistory(list) {
 }
 
 export async function addItem(list, name) {
+  // reload the list so the new item copies the members it has NOW, not when the page opened
+  await list.fetch();
   const rows = await findAll(
     new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
   );
