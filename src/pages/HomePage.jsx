@@ -8,7 +8,6 @@ import Container from "@mui/material/Container";
 import List from "@mui/material/List";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import AddIcon from "@mui/icons-material/Add";
-import Parse from "../services/backend.js";
 import Button from "../components/common/Button.jsx";
 import LabeledIconButton from "../components/common/LabeledIconButton.jsx";
 import ConfirmModal from "../components/common/ConfirmModal.jsx";
@@ -22,7 +21,7 @@ import {
   renameList,
 } from "../services/listService.js";
 import { leaveList } from "../services/memberService.js";
-import { logout } from "../services/authService.js";
+import { logout, getCurrentUser } from "../services/authService.js";
 
 function HomePage() {
   const navigate = useNavigate();
@@ -47,12 +46,12 @@ function HomePage() {
 
   const [logoutOpen, setLogoutOpen] = useState(false); // "Log out?" pop-up
 
-  const username = Parse.User.current()?.get("username");
+  const username = getCurrentUser()?.username;
 
   async function handleLogout() {
     await logout();
-    // replace: the Back button should not bring the user back to this page
-    navigate("/welcome", { replace: true });
+
+    navigate("/", { replace: true });
   }
 
   // Load the lists once, when the page opens.
