@@ -20,7 +20,7 @@ function SharedWithBar({ members = [], currentUserId, onClick }) {
   return (
     // inside a List, like the list cards on the home screen:
     // the bar fills the width of the page, not its height
-    <List>
+    <List className="cards">
       <ListItem disablePadding>
         <ListItemButton
           onClick={onClick}

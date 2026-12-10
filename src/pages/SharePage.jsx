@@ -164,7 +164,7 @@ export default function SharePage({ listId: propListId }) {
       )}
 
       {/* Current Members List */}
-      <List>
+      <List className="cards">
         {loading ? (
           <ListItem>
             <ListItemText primary="Loading members..." />
