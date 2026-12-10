@@ -20,8 +20,8 @@ import {
   deleteItems,
   setDone,
 } from "../services/itemService";
-import ItemInput from "../components/list/ItemInput";
-import ItemRow from "../components/list/ItemRow";
+import ItemInput from "../components/list/items/ItemInput";
+import ItemRow from "../components/list/items/ItemRow";
 import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
