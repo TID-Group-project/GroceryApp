@@ -3,7 +3,7 @@ import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
-import { tokens } from "../../theme/tokens";
+import { tokens } from "../../style/tokens";
 
 //   open       true = visible, false = hidden
 //   onClose    called when the user presses Esc, clicks outside, or clicks the X
