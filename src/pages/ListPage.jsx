@@ -5,10 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
-import List from "@mui/material/List";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import Stack from "@mui/material/Stack";
-import Link from "@mui/material/Link";
 import { loadList, renameList } from "../services/listService";
 import {
   loadItems,
@@ -18,15 +15,14 @@ import {
   setDone,
   sameName,
 } from "../services/itemService";
-import ItemInput from "../components/list/items/ItemInput";
-import ItemRow from "../components/list/items/ItemRow";
-import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
-import AddPeopleModal from "../components/list/AddPeopleModal";
 import LabeledIconButton from "../components/common/LabeledIconButton";
-
 import ListHeader from "../components/list/ListHeader";
+import ListNameModal from "../components/list/ListNameModal";
+import AddPeopleModal from "../components/list/AddPeopleModal";
+import ItemInput from "../components/list/items/ItemInput";
+import ItemSection from "../components/list/items/ItemSection";
 import SharingRow from "../components/list/sharing/SharingRow";
 
 // replace the item if it is already there, else add it at the bottom
@@ -198,7 +194,6 @@ function ListPage() {
   // show who bought an item only on a shared list
   const me = getCurrentUser();
   const isOwner = list?.get("owner")?.id === me?.id;
-  const boughtCount = items.filter((item) => item.done).length;
 
   function boughtByLabel(item) {
     if (!isShared || !item.done) return "";
@@ -228,45 +223,13 @@ function ListPage() {
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      {items.length === 0 && (
-        <Typography variant="body1" color="text.secondary">
-          No items yet. Add your first one above.
-        </Typography>
-      )}
-
-      {items.length > 0 && (
-        <Stack
-          direction="row"
-          sx={{ justifyContent: "space-between", alignItems: "center" }}
-        >
-          <Typography variant="caption" color="text.secondary">
-            Items ({items.length})
-          </Typography>
-          <Link
-            component="button"
-            type="button"
-            variant="button"
-            underline="hover"
-            disabled={boughtCount === 0} // nothing checked: nothing to clear
-            onClick={handleClearBought}
-          >
-            Clear bought
-          </Link>
-        </Stack>
-      )}
-
-      <List>
-        {items.map((item) => (
-          <ItemRow
-            key={item.id}
-            name={item.name}
-            done={item.done}
-            onToggle={(done) => handleToggle(item.id, done)}
-            onDelete={() => handleDelete(item.id)}
-            boughtBy={boughtByLabel(item)}
-          />
-        ))}
-      </List>
+      <ItemSection
+        items={items}
+        boughtByLabel={boughtByLabel}
+        onToggle={handleToggle}
+        onDelete={handleDelete}
+        onClearBought={handleClearBought}
+      />
 
       {/* Mounted only while open, so it always starts empty. */}
       {isOwner && addPeopleOpen && (
