@@ -7,10 +7,7 @@ import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import Stack from "@mui/material/Stack";
-import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import { loadList, renameList } from "../services/listService";
 import {
@@ -19,16 +16,30 @@ import {
   addItem,
   deleteItems,
   setDone,
+  sameName,
 } from "../services/itemService";
-import ItemInput from "../components/list/items/ItemInput";
-import ItemRow from "../components/list/items/ItemRow";
+import ItemInput from "../components/list/ItemInput";
+import ItemRow from "../components/list/ItemRow";
 import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
-import SharedWithBar from "../components/list/sharing/SharedWithBar";
 import AddPeopleModal from "../components/list/AddPeopleModal";
-import Button from "../components/common/Button";
 import LabeledIconButton from "../components/common/LabeledIconButton";
+
+import ListHeader from "../components/list/ListHeader";
+import SharingRow from "../components/list/SharingRow";
+
+// replace the item if it is already there, else add it at the bottom
+function putItem(items, item) {
+  return items.some((i) => i.id === item.id)
+    ? items.map((i) => (i.id === item.id ? item : i))
+    : [...items, item];
+}
+
+// add the name to the front of the history, unless it is there already
+function rememberName(history, name) {
+  return history.some((n) => sameName(n, name)) ? history : [name, ...history];
+}
 
 function ListPage() {
   const navigate = useNavigate();
@@ -104,18 +115,8 @@ function ListPage() {
     setError("");
     try {
       const item = await addItem(list, name);
-      setItems(
-        (current) =>
-          current.some((i) => i.id === item.id)
-            ? current.map((i) => (i.id === item.id ? item : i)) // it was already here
-            : [...current, item], // newest item at the bottom
-      );
-      // remember the name, if this list never had it
-      setHistory((current) =>
-        current.some((n) => n.toLowerCase() === name.toLowerCase())
-          ? current
-          : [name, ...current],
-      );
+      setItems((current) => putItem(current, item));
+      setHistory((current) => rememberName(current, name));
     } catch {
       setError("Could not add the item. Try again.");
     }
@@ -190,9 +191,8 @@ function ListPage() {
 
   // suggest the names of this list that are not on the list now
   // (an item on the list is not suggested, whether it is checked or not)
-  const onList = items.map((item) => item.name.toLowerCase());
   const suggestions = history.filter(
-    (name) => !onList.includes(name.toLowerCase()),
+    (name) => !items.some((item) => sameName(item.name, name)),
   );
 
   // show who bought an item only on a shared list
@@ -214,52 +214,15 @@ function ListPage() {
         sx={{ alignSelf: "flex-start" }}
       />
 
-      <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
-        <Typography variant="h2" sx={{ flex: 1, minWidth: 0 }}>
-          {listName}
-        </Typography>
-        <LabeledIconButton
-          icon={<EditOutlinedIcon />}
-          label="Edit"
-          circled={false}
-          aria-label="Edit list"
-          onClick={() => setRenameOpen(true)}
-        />
-      </Stack>
+      <ListHeader name={listName} onEdit={() => setRenameOpen(true)} />
 
-      {isShared ? (
-        <Stack direction="row" sx={{ alignItems: "center", gap: 2 }}>
-          {/* the bar takes the free width; the Add button sits beside it */}
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <SharedWithBar
-              members={members}
-              currentUserId={me?.id}
-              onClick={() => navigate(`/lists/${listId}/share`)}
-            />
-          </Box>
-          {/* owner: add people / member: see the members and leave */}
-          {isOwner && (
-            <LabeledIconButton
-              icon={<PersonAddOutlinedIcon />}
-              label="Add people"
-              circled={false}
-              onClick={() => setAddPeopleOpen(true)}
-            />
-          )}
-        </Stack>
-      ) : (
-        // not shared yet: there is no bar, so the owner gets a button instead
-        isOwner && (
-          <Button
-            variant="outlined"
-            fullWidth
-            startIcon={<PersonAddOutlinedIcon />}
-            onClick={() => setAddPeopleOpen(true)}
-          >
-            Add people
-          </Button>
-        )
-      )}
+      <SharingRow
+        members={members}
+        currentUserId={me?.id}
+        isOwner={isOwner}
+        onOpenMembers={() => navigate(`/lists/${listId}/share`)}
+        onAddPeople={() => setAddPeopleOpen(true)}
+      />
 
       <ItemInput onAdd={handleAdd} suggestions={suggestions} />
 
@@ -292,7 +255,7 @@ function ListPage() {
         </Stack>
       )}
 
-      <List className="cards">
+      <List>
         {items.map((item) => (
           <ItemRow
             key={item.id}
