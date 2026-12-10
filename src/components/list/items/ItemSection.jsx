@@ -42,7 +42,7 @@ function ItemSection({
         </Link>
       </Stack>
 
-      <List>
+      <List className="cards">
         {items.map((item) => (
           <ItemRow
             key={item.id}

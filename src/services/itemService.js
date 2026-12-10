@@ -45,15 +45,10 @@ export async function loadItems(list) {
 export async function loadHistory(list) {
   const results = (await loadAllItems(list)).reverse(); // newest first
 
-  const seen = new Set();
   const names = [];
   for (const item of results) {
     const name = item.get("name");
-    const key = name.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      names.push(name);
-    }
+    if (!names.some((n) => sameName(n, name))) names.push(name);
   }
   return names;
 }
