@@ -88,7 +88,7 @@ function AddPeopleModal({ open, onClose, listId, memberIds, onShared }) {
         }}
       />
 
-      <List>
+      <List className="cards">
         {loading ? (
           <ListItem>
             <ListItemText primary="Loading…" />

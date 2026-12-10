@@ -150,7 +150,7 @@ function HomePage() {
         </Typography>
       )}
 
-      <List>
+      <List className="cards">
         {lists.map((list) => (
           <ListCard
             key={list.id}

@@ -7,14 +7,13 @@ export const menu = {
   // the box that opens when you tap ⋯
   MuiMenu: {
     styleOverrides: {
-      paper: {
+    paper: {
         borderRadius: `${radius.md}px`,
         backgroundColor: color.surface,
         border: `${size.fieldBorder}px solid ${color.border}`,
         boxShadow: "none",
       },
-      // the MuiList override adds a 12 px gap, which a menu doesn't need
-      list: { padding: `${space[1]}px 0`, gap: 0 },
+      list: { padding: `${space[1]}px 0` },
     },
   },
 
