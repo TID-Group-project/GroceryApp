@@ -25,7 +25,7 @@ import ItemRow from "../components/list/items/ItemRow";
 import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
-import SharedWithBar from "../components/list/SharedWithBar";
+import SharedWithBar from "../components/list/sharing/SharedWithBar";
 import AddPeopleModal from "../components/list/AddPeopleModal";
 import Button from "../components/common/Button";
 import LabeledIconButton from "../components/common/LabeledIconButton";
