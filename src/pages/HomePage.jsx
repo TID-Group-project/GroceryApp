@@ -50,8 +50,8 @@ function HomePage() {
 
   async function handleLogout() {
     await logout();
-    // replace: the Back button should not bring the user back to this page
-    navigate("/welcome", { replace: true });
+
+    navigate("/", { replace: true });
   }
 
   // Load the lists once, when the page opens.

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "./services/authService.js";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
@@ -7,17 +7,24 @@ import ListPage from "./pages/ListPage.jsx";
 import SharePage from "./pages/SharePage.jsx";
 import WelcomePage from "./pages/WelcomePage.jsx";
 
-// Only logged-in users may see the page; everyone else is sent to the login screen.
+// Only logged-in users may see the page; everyone else goes to the start page.
 function RequireLogin({ children }) {
-  return getCurrentUser() ? children : <Navigate to="/login" replace />;
+  return getCurrentUser() ? children : <Navigate to="/" replace />;
+}
+
+// "/" shows the home screen when logged in, and the welcome page otherwise,
+// so the address never shows /welcome.
+function StartPage() {
+  useLocation(); // check again after every navigation, e.g. after logging out
+  return getCurrentUser() ? <HomePage /> : <WelcomePage />;
 }
 
 // The theme and CssBaseline are set up in main.jsx.
-// "/" is the home screen. Any unknown path goes back to "/".
+// Any unknown path goes back to "/".
 function App() {
   return (
     <Routes>
-      <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="/" element={<StartPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
@@ -33,14 +40,6 @@ function App() {
         element={
           <RequireLogin>
             <SharePage />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path="/"
-        element={
-          <RequireLogin>
-            <HomePage />
           </RequireLogin>
         }
       />
