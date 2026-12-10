@@ -15,15 +15,15 @@ import {
   setDone,
   sameName,
 } from "../services/itemService";
-import ItemInput from "../components/list/items/ItemInput";
-import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
-import AddPeopleModal from "../components/list/AddPeopleModal";
 import LabeledIconButton from "../components/common/LabeledIconButton";
 import ListHeader from "../components/list/ListHeader";
-import SharingRow from "../components/list/sharing/SharingRow";
+import ListNameModal from "../components/list/ListNameModal";
+import AddPeopleModal from "../components/list/AddPeopleModal";
+import ItemInput from "../components/list/items/ItemInput";
 import ItemSection from "../components/list/items/ItemSection";
+import SharingRow from "../components/list/sharing/SharingRow";
 
 // replace the item if it is already there, else add it at the bottom
 function putItem(items, item) {
