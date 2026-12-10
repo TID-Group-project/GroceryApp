@@ -1,11 +1,10 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "./services/authService.js";
-import LoginPage from "./pages/LoginPage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import ListPage from "./pages/ListPage.jsx";
 import SharePage from "./pages/SharePage.jsx";
 import WelcomePage from "./pages/WelcomePage.jsx";
+import AuthForm from "./pages/auth/AuthForm.jsx";
 
 // Only logged-in users may see the page; everyone else goes to the start page.
 function RequireLogin({ children }) {
@@ -25,8 +24,11 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<StartPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/login" element={<AuthForm key="login" mode="login" />} />
+      <Route
+        path="/register"
+        element={<AuthForm key="register" mode="register" />}
+      />
       <Route
         path="/lists/:listId"
         element={
