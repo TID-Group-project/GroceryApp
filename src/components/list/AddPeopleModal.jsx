@@ -1,3 +1,4 @@
+// add people to a list (shopping list or recipe) by searching for their username
 import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Checkbox from "@mui/material/Checkbox";
@@ -12,10 +13,8 @@ import SearchIcon from "@mui/icons-material/Search";
 import Button from "../common/Button";
 import TextInput from "../common/TextInput";
 import Modal from "../common/Modal";
-import {
-  getAvailableUsers,
-  addMembersToList,
-} from "../../services/memberService";
+import { addMembersToList } from "../../services/memberService";
+import { getAvailableUsers } from "../../services/userService";
 
 //   memberIds   ids of the people already on the list (not shown in the search)
 //   onShared    called after sharing, so the page can reload its members

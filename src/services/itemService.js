@@ -15,6 +15,18 @@ function toItem(item) {
   };
 }
 
+// two item names are the same, whatever the case
+export function sameName(a, b) {
+  return (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+}
+
+// every row of this list, deleted ones too, oldest first
+export function loadAllItems(list) {
+  return findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
+}
+
 // the items that are on the list (the deleted ones are not)
 export async function loadItems(list) {
   const results = await findAll(
@@ -31,9 +43,7 @@ export async function loadItems(list) {
 // names of every item ever added to THIS list, deleted ones too,
 // newest first, without repeated names
 export async function loadHistory(list) {
-  const results = await findAll(
-    new Parse.Query(Item).equalTo("list", list).descending("createdAt"),
-  );
+  const results = (await loadAllItems(list)).reverse(); // newest first
 
   const seen = new Set();
   const names = [];
@@ -51,15 +61,10 @@ export async function loadHistory(list) {
 export async function addItem(list, name) {
   // reload the list so the new item copies the members it has NOW, not when the page opened
   await list.fetch();
-  const rows = await findAll(
-    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
-  );
-
-  const sameName = rows.filter(
-    (row) => (row.get("name") ?? "").toLowerCase() === name.toLowerCase(),
-  );
+  const rows = await loadAllItems(list);
+  const matches = rows.filter((row) => sameName(row.get("name"), name));
   // if there are several, prefer the one that is still on the list
-  const existing = sameName.find((row) => !row.get("deleted")) ?? sameName[0];
+  const existing = matches.find((row) => !row.get("deleted")) ?? matches[0];
 
   // this list already had this name: bring that row back, do not make a new one
   if (existing) {
