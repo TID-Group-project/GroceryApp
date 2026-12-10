@@ -18,8 +18,8 @@ import {
   setDone,
   sameName,
 } from "../services/itemService";
-import ItemInput from "../components/list/ItemInput";
-import ItemRow from "../components/list/ItemRow";
+import ItemInput from "../components/list/items/ItemInput";
+import ItemRow from "../components/list/items/ItemRow";
 import ListNameModal from "../components/list/ListNameModal";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
@@ -27,7 +27,7 @@ import AddPeopleModal from "../components/list/AddPeopleModal";
 import LabeledIconButton from "../components/common/LabeledIconButton";
 
 import ListHeader from "../components/list/ListHeader";
-import SharingRow from "../components/list/SharingRow";
+import SharingRow from "../components/list/sharing/SharingRow";
 
 // replace the item if it is already there, else add it at the bottom
 function putItem(items, item) {

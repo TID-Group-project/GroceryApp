@@ -3,17 +3,12 @@ import { useParams, useNavigate } from "react-router-dom";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
-import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import Button from "../components/common/Button";
@@ -21,8 +16,9 @@ import LabeledIconButton from "../components/common/LabeledIconButton";
 import ConfirmModal from "../components/common/ConfirmModal";
 import AddPeopleModal from "../components/list/AddPeopleModal";
 import { getCurrentUser } from "../services/authService";
+import MemberRow from "../components/list/sharing/MemberRow";
+import { getListDetails } from "../services/listService";
 import {
-  getListDetails,
   getListMembers,
   removeMemberFromList,
   removeAllOtherMembers,
@@ -164,7 +160,7 @@ export default function SharePage({ listId: propListId }) {
       )}
 
       {/* Current Members List */}
-      <List className="cards">
+      <List>
         {loading ? (
           <ListItem>
             <ListItemText primary="Loading members..." />
@@ -173,34 +169,14 @@ export default function SharePage({ listId: propListId }) {
           members.map((member) => {
             const isYou = currentUser?.id === member.userId;
             return (
-              <ListItem
+              <MemberRow
                 key={member.userId}
-                secondaryAction={
-                  isOwner &&
-                  !isYou && (
-                    <IconButton
-                      edge="end"
-                      aria-label={`Remove ${member.username}`}
-                      onClick={() => setMemberToRemove(member)}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  )
-                }
-              >
-                <ListItemIcon>
-                  <PersonOutlineIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={
-                    <>
-                      {isYou ? "You" : member.username}
-                      {member.isOwner && <Chip label="Admin" size="small" />}
-                    </>
-                  }
-                  slotProps={{ primary: { variant: "h4" } }}
-                />
-              </ListItem>
+                username={member.username}
+                isYou={isYou}
+                isOwner={member.isOwner}
+                canRemove={isOwner && !isYou}
+                onRemove={() => setMemberToRemove(member)}
+              />
             );
           })
         )}

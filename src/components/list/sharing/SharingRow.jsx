@@ -1,10 +1,9 @@
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
-import Button from "../common/Button";
-import LabeledIconButton from "../common/LabeledIconButton";
+import Button from "../../common/Button";
+import LabeledIconButton from "../../common/LabeledIconButton";
 import SharedWithBar from "./SharedWithBar";
-
 // the members bar on a shared list, otherwise the owner's "Add people" button
 function SharingRow({
   members,
