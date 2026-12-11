@@ -1,8 +1,8 @@
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
-import Button from "../../common/Button";
 import LabeledIconButton from "../../common/LabeledIconButton";
+import AddPeopleButton from "./AddPeopleButton";
 import SharedWithBar from "./SharedWithBar";
 // the members bar on a shared list, otherwise the owner's "Add people" button
 function SharingRow({
@@ -14,16 +14,7 @@ function SharingRow({
 }) {
   if (members.length <= 1) {
     if (!isOwner) return null;
-    return (
-      <Button
-        variant="outlined"
-        fullWidth
-        startIcon={<PersonAddOutlinedIcon />}
-        onClick={onAddPeople}
-      >
-        Add people
-      </Button>
-    );
+    return <AddPeopleButton onClick={onAddPeople} />;
   }
 
   return (

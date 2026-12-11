@@ -1,28 +1,18 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Container from "@mui/material/Container";
-import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemText from "@mui/material/ListItemText";
-import Alert from "@mui/material/Alert";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
-import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import Button from "../components/common/Button";
-import LabeledIconButton from "../components/common/LabeledIconButton";
-import ConfirmModal from "../components/common/ConfirmModal";
+import PageStatus from "../components/common/PageStatus";
+import TopBar from "../components/common/TopBar";
 import AddPeopleModal from "../components/list/AddPeopleModal";
+import AddPeopleButton from "../components/list/sharing/AddPeopleButton";
+import MemberList from "../components/list/sharing/MemberList";
+import MemberActionModals from "../components/list/sharing/MemberActionModals";
 import { getCurrentUser } from "../services/authService";
-import MemberRow from "../components/list/sharing/MemberRow";
 import { useMembers } from "../hooks/useMembers";
-import {
-  removeMemberFromList,
-  removeAllOtherMembers,
-  leaveList,
-} from "../services/memberService";
+import { useMemberActions } from "../hooks/useMemberActions";
 
 export default function SharePage({ listId: propListId }) {
   const { listId: paramListId } = useParams();
@@ -41,124 +31,41 @@ export default function SharePage({ listId: propListId }) {
     reload,
   } = useMembers(activeListId);
 
-  // Which pop-ups are open
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [memberToRemove, setMemberToRemove] = useState(null);
-  const [confirmRemoveAllOpen, setConfirmRemoveAllOpen] = useState(false);
-  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
 
-  // Used by the confirm pop-ups
-  const [submitting, setSubmitting] = useState(false);
-
-  async function handleConfirmRemove() {
-    if (!memberToRemove) return;
-    try {
-      setSubmitting(true);
-      await removeMemberFromList(
-        activeListId,
-        memberToRemove.memberRecordId,
-        memberToRemove.userId,
-      );
-      setMembers((prev) =>
-        prev.filter((m) => m.userId !== memberToRemove.userId),
-      );
-      setMemberToRemove(null);
-    } catch (err) {
-      setError(err.message || "Could not remove member.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleConfirmRemoveAll() {
-    try {
-      setSubmitting(true);
-      await removeAllOtherMembers(activeListId);
-      setMembers((prev) => prev.filter((m) => m.userId === ownerId));
-      setConfirmRemoveAllOpen(false);
-    } catch (err) {
-      setError(err.message || "Could not remove members.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // a member (not the owner) leaves the list, then goes back to the home screen
-  async function handleConfirmLeave() {
-    // my row in ListMember: leaveList needs it to delete it
-    const me = members.find((m) => m.userId === currentUser?.id);
-    try {
-      setSubmitting(true);
-      await leaveList(activeListId, me?.memberRecordId);
-      navigate("/"); // the list is not mine anymore: I cannot open it
-    } catch (err) {
-      setConfirmLeaveOpen(false);
-      setError(err.message || "Could not leave the list.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const memberActions = useMemberActions({
+    listId: activeListId,
+    currentUserId: currentUser?.id,
+    ownerId,
+    members,
+    setMembers,
+    setError,
+  });
 
   const isOwner = Boolean(currentUser?.id && currentUser.id === ownerId);
   const hasOtherMembers = members.some((m) => m.userId !== ownerId);
 
   return (
     <Container>
-      {/* Top Navigation */}
-      <Stack
-        direction="row"
-        sx={{ justifyContent: "space-between", alignItems: "center" }}
-      >
-        <LabeledIconButton
-          icon={<ArrowBackIcon />}
-          label="Back"
-          onClick={() => navigate(`/lists/${activeListId}`)}
-        />
-        <LabeledIconButton
-          icon={<HomeOutlinedIcon />}
-          label="Home"
-          onClick={() => navigate(`/`)}
-        />
-      </Stack>
+      <TopBar
+        onBack={() => navigate(`/lists/${activeListId}`)}
+        onHome={() => navigate("/")}
+      />
 
       <Typography variant="h2">List Members ({members.length})</Typography>
 
-      {error && <Alert severity="error">{error}</Alert>}
+      <PageStatus error={error} />
 
       {/* Add People Button (owner only) */}
-      {isOwner && (
-        <Button
-          variant="outlined"
-          fullWidth
-          startIcon={<PersonAddOutlinedIcon />}
-          onClick={() => setAddModalOpen(true)}
-        >
-          Add people
-        </Button>
-      )}
+      {isOwner && <AddPeopleButton onClick={() => setAddModalOpen(true)} />}
 
-      {/* Current Members List */}
-      <List className="cards">
-        {loading ? (
-          <ListItem>
-            <ListItemText primary="Loading members..." />
-          </ListItem>
-        ) : (
-          members.map((member) => {
-            const isYou = currentUser?.id === member.userId;
-            return (
-              <MemberRow
-                key={member.userId}
-                username={member.username}
-                isYou={isYou}
-                isOwner={member.isOwner}
-                canRemove={isOwner && !isYou}
-                onRemove={() => setMemberToRemove(member)}
-              />
-            );
-          })
-        )}
-      </List>
+      <MemberList
+        members={members}
+        loading={loading}
+        currentUserId={currentUser?.id}
+        isOwner={isOwner}
+        onRemove={memberActions.setMemberToRemove}
+      />
 
       {/* Bottom Action: Remove all other members (owner only) */}
       {isOwner && hasOtherMembers && (
@@ -166,8 +73,8 @@ export default function SharePage({ listId: propListId }) {
           variant="outlined"
           color="error"
           fullWidth
-          disabled={submitting}
-          onClick={() => setConfirmRemoveAllOpen(true)}
+          disabled={memberActions.submitting}
+          onClick={() => memberActions.setConfirmRemoveAllOpen(true)}
         >
           Remove all members
         </Button>
@@ -179,8 +86,8 @@ export default function SharePage({ listId: propListId }) {
           variant="outlined"
           fullWidth
           startIcon={<LogoutOutlinedIcon />}
-          disabled={submitting}
-          onClick={() => setConfirmLeaveOpen(true)}
+          disabled={memberActions.submitting}
+          onClick={() => memberActions.setConfirmLeaveOpen(true)}
         >
           Leave list
         </Button>
@@ -197,42 +104,7 @@ export default function SharePage({ listId: propListId }) {
         />
       )}
 
-      {/* Remove one member */}
-      <ConfirmModal
-        open={Boolean(memberToRemove)}
-        onClose={() => setMemberToRemove(null)}
-        title={`Remove ${memberToRemove?.username ?? ""}?`}
-        text={`${memberToRemove?.username ?? ""} won't see or edit "${listName}".`}
-        confirmLabel="Remove"
-        busyLabel="Removing..."
-        saving={submitting}
-        onConfirm={handleConfirmRemove}
-      />
-
-      {/* Remove everyone except the owner */}
-      <ConfirmModal
-        open={confirmRemoveAllOpen}
-        onClose={() => setConfirmRemoveAllOpen(false)}
-        title="Remove everyone else?"
-        text={`All other members won't see or edit "${listName}". You will remain the owner.`}
-        confirmLabel="Remove all"
-        busyLabel="Removing..."
-        saving={submitting}
-        onConfirm={handleConfirmRemoveAll}
-      />
-
-      {/* Leave the list (members only) */}
-      <ConfirmModal
-        open={confirmLeaveOpen}
-        onClose={() => setConfirmLeaveOpen(false)}
-        title={`Leave "${listName}"?`}
-        text="You won't see or edit this list anymore. The other members keep it."
-        confirmLabel="Leave"
-        busyLabel="Leaving…"
-        color="primary"
-        saving={submitting}
-        onConfirm={handleConfirmLeave}
-      />
+      <MemberActionModals listName={listName} actions={memberActions} />
     </Container>
   );
 }
