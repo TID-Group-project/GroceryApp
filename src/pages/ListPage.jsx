@@ -1,22 +1,20 @@
 // List screen. Shows the items of one list, and lets the user add, check off,
 // delete items and rename the list.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { loadList, renameList } from "../services/listService";
+import { renameList } from "../services/listService";
 import {
-  loadItems,
-  loadHistory,
   addItem,
   deleteItems,
   setDone,
   sameName,
 } from "../services/itemService";
-import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
+import { useList } from "../hooks/useList";
 import LabeledIconButton from "../components/common/LabeledIconButton";
 import ListHeader from "../components/list/ListHeader";
 import ListNameModal from "../components/list/ListNameModal";
@@ -41,71 +39,22 @@ function ListPage() {
   const navigate = useNavigate();
   const { listId } = useParams(); // from the address: /lists/:listId
 
-  const [list, setList] = useState(null); // Parse List object
-  const [listName, setListName] = useState(""); // shown in the title, changes on rename
+  const {
+    list,
+    listName,
+    setListName,
+    items,
+    setItems,
+    history,
+    setHistory,
+    members,
+    isShared,
+    error,
+    setError,
+    reloadSharing,
+  } = useList(listId);
   const [renameOpen, setRenameOpen] = useState(false);
   const [addPeopleOpen, setAddPeopleOpen] = useState(false);
-  const [items, setItems] = useState([]); // items on the list
-  const [history, setHistory] = useState([]); // every name used in THIS list
-  const [members, setMembers] = useState([]); // people on this list (owner included)
-  const [error, setError] = useState("");
-  const isShared = members.length > 1; // owner + at least one other person
-
-  // Load the list, its items and its history when the page opens
-  useEffect(() => {
-    async function load() {
-      try {
-        const loadedList = await loadList(listId);
-        // the three requests run at the same time
-        const [loadedItems, loadedHistory, loadedMembers] = await Promise.all([
-          loadItems(loadedList),
-          loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
-          getListMembers(listId).catch(() => []), // no members is not a reason to fail
-        ]);
-        setList(loadedList);
-        setListName(loadedList.get("name"));
-        setItems(loadedItems);
-        setHistory(loadedHistory);
-        setMembers(loadedMembers);
-      } catch {
-        // no such list, or its ACL does not let me read it
-        setError("Could not load this list. Try again.");
-      }
-    }
-    load();
-  }, [listId]);
-
-  // polling: on a shared list, load the items again every 5 seconds,
-  // so changes made by other members appear without a reload
-  useEffect(() => {
-    if (!list || !isShared) return; // personal list: nobody else can change it
-
-    const timer = setInterval(async () => {
-      if (document.visibilityState !== "visible") return; // page not on screen: skip
-      try {
-        setItems(await loadItems(list));
-      } catch {
-        // ignore: we try again in 5 seconds
-      }
-    }, 5000);
-
-    return () => clearInterval(timer); // stop when the user leaves the page
-  }, [list, isShared]);
-
-  // after sharing: reload the list too, because its ACL changed and new items
-  // copy the ACL of this object (a stale one would lock the new members out)
-  async function handleShared() {
-    try {
-      const [freshList, freshMembers] = await Promise.all([
-        loadList(listId),
-        getListMembers(listId),
-      ]);
-      setList(freshList);
-      setMembers(freshMembers);
-    } catch {
-      setError("Could not refresh the list. Reload the page.");
-    }
-  }
 
   async function handleAdd(name) {
     setError("");
