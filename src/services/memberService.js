@@ -1,21 +1,10 @@
 // The only file that talks to Parse about list members and sharing.
 import Parse from "./backend";
 import { findAll } from "./queryHelpers.js";
+import { loadAllItems } from "./itemService.js";
 
 const List = Parse.Object.extend("List");
-const Item = Parse.Object.extend("Item");
 const ListMember = Parse.Object.extend("ListMember");
-
-// Fetches the list's title and owner ID
-export async function getListDetails(listId) {
-  const query = new Parse.Query(List);
-  const list = await query.get(listId);
-  return {
-    id: list.id,
-    name: list.get("name"),
-    ownerId: list.get("owner")?.id ?? null,
-  };
-}
 
 // Fetches all current members of a list (owner + shared members)
 export async function getListMembers(listId) {
@@ -64,20 +53,14 @@ export async function getListMembers(listId) {
   return members;
 }
 
-// Fetches all registered users who are not already members of this list
-export async function getAvailableUsers(existingUserIds = []) {
-  const query = new Parse.Query(Parse.User);
-  query.ascending("username");
-  if (existingUserIds.length > 0) {
-    query.notContainedIn("objectId", existingUserIds);
+// Puts this ACL on the list and all its items, then saves everything
+async function saveListAcl(list, acl, extraObjects = []) {
+  const items = await loadAllItems(list);
+  if (acl) {
+    list.setACL(acl);
+    items.forEach((item) => item.setACL(acl));
   }
-  const users = await findAll(query);
-  return users
-    .map((u) => ({
-      id: u.id,
-      username: u.get("username"),
-    }))
-    .sort((a, b) => a.username.localeCompare(b.username));
+  await Parse.Object.saveAll([list, ...items, ...extraObjects]);
 }
 
 // findAll fetches every page, so lists with more than 100 (or 1000) rows are fully updated.
@@ -90,12 +73,9 @@ export async function addMembersToList(listId, selectedUsers) {
     throw new Error("Only the list owner can add members.");
   }
 
-  const [items, existingRows] = await Promise.all([
-    findAll(new Parse.Query(Item).equalTo("list", list).ascending("createdAt")),
-    findAll(
-      new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
-    ),
-  ]);
+  const existingRows = await findAll(
+    new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
+  );
 
   const existingMemberIds = new Set(
     existingRows.map((r) => r.get("user")?.id).filter(Boolean),
@@ -131,29 +111,19 @@ export async function addMembersToList(listId, selectedUsers) {
 
   if (objectsToSave.length === 0) return;
 
-  list.setACL(listAcl);
-  items.forEach((item) => item.setACL(listAcl));
-
-  await Parse.Object.saveAll([list, ...items, ...objectsToSave]);
+  await saveListAcl(list, listAcl, objectsToSave);
 }
 
 // Removes a single member from the list and revokes their ACL access
 export async function removeMemberFromList(listId, memberRecordId, userId) {
   const list = await new Parse.Query(List).get(listId);
-  const items = await findAll(
-    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
-  );
-
   // Revoke read & write access
   const listAcl = list.getACL();
   if (listAcl) {
     listAcl.setReadAccess(userId, false);
     listAcl.setWriteAccess(userId, false);
-    list.setACL(listAcl);
-    items.forEach((item) => item.setACL(listAcl));
   }
-
-  await Parse.Object.saveAll([list, ...items]);
+  await saveListAcl(list, listAcl);
 
   if (memberRecordId) {
     const memberRecord = ListMember.createWithoutData(memberRecordId);
@@ -169,9 +139,6 @@ export async function leaveList(listId, memberRecordId) {
 export async function removeAllOtherMembers(listId) {
   const list = await new Parse.Query(List).get(listId);
   const ownerId = list.get("owner")?.id;
-  const items = await findAll(
-    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
-  );
   const memberRows = await findAll(
     new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
   );
@@ -190,12 +157,7 @@ export async function removeAllOtherMembers(listId) {
     }
   }
 
-  if (listAcl) {
-    list.setACL(listAcl);
-    items.forEach((item) => item.setACL(listAcl));
-  }
-
-  await Parse.Object.saveAll([list, ...items]);
+  await saveListAcl(list, listAcl);
 
   if (rowsToDestroy.length > 0) {
     await Parse.Object.destroyAll(rowsToDestroy);

@@ -1,12 +1,22 @@
 import Parse from "./backend.js";
 import { findAll } from "./queryHelpers.js";
+import { loadAllItems } from "./itemService.js";
 
 const List = Parse.Object.extend("List");
-const Item = Parse.Object.extend("Item");
 const ListMember = Parse.Object.extend("ListMember");
 
+// a list as the pages want it: a plain object, not a Parse object
+function toList(list) {
+  return {
+    id: list.id,
+    name: list.get("name"),
+    ownerId: list.get("owner")?.id ?? null,
+  };
+}
+
+// one list: { id, name, ownerId }
 export async function loadList(listId) {
-  return new Parse.Query(List).get(listId);
+  return toList(await new Parse.Query(List).get(listId));
 }
 
 export async function addList(name) {
@@ -17,7 +27,14 @@ export async function addList(name) {
   list.set("owner", currentUser);
   list.setACL(new Parse.ACL(currentUser));
 
-  return list.save();
+  // the same shape as the lists of loadAllUserLists, so the home screen can show it as it is
+  return {
+    ...toList(await list.save()),
+    isShared: false,
+    isOwner: true,
+    memberCount: 0,
+    memberRecordId: null,
+  };
 }
 
 // Changes the name of a list.
@@ -33,9 +50,7 @@ export async function renameList(listId, name) {
 // Only the owner may do this (the ACL of the list allows it).
 export async function deleteList(listId) {
   const list = await new Parse.Query(List).get(listId);
-  const items = await findAll(
-    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
-  );
+  const items = await loadAllItems(list);
   const members = await findAll(
     new Parse.Query(ListMember).equalTo("list", list).ascending("createdAt"),
   );

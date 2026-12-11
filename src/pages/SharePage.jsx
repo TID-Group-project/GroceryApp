@@ -1,19 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
-import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import Button from "../components/common/Button";
@@ -21,9 +16,9 @@ import LabeledIconButton from "../components/common/LabeledIconButton";
 import ConfirmModal from "../components/common/ConfirmModal";
 import AddPeopleModal from "../components/list/AddPeopleModal";
 import { getCurrentUser } from "../services/authService";
+import MemberRow from "../components/list/sharing/MemberRow";
+import { useMembers } from "../hooks/useMembers";
 import {
-  getListDetails,
-  getListMembers,
   removeMemberFromList,
   removeAllOtherMembers,
   leaveList,
@@ -35,11 +30,16 @@ export default function SharePage({ listId: propListId }) {
   const activeListId = propListId || paramListId;
   const currentUser = getCurrentUser();
 
-  const [listName, setListName] = useState("");
-  const [ownerId, setOwnerId] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    listName,
+    ownerId,
+    members,
+    setMembers,
+    loading,
+    error,
+    setError,
+    reload,
+  } = useMembers(activeListId);
 
   // Which pop-ups are open
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -49,32 +49,6 @@ export default function SharePage({ listId: propListId }) {
 
   // Used by the confirm pop-ups
   const [submitting, setSubmitting] = useState(false);
-
-  async function loadPageData() {
-    try {
-      const [details, memberList] = await Promise.all([
-        getListDetails(activeListId),
-        getListMembers(activeListId),
-      ]);
-      setError(""); // data arrived: remove any old error
-      setListName(details.name);
-      setOwnerId(details.ownerId);
-      setMembers(memberList);
-    } catch (err) {
-      setError(err.message || "Could not load list members.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // load the list name and the members when the page opens
-  useEffect(() => {
-    async function load() {
-      await loadPageData();
-    }
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeListId]);
 
   async function handleConfirmRemove() {
     if (!memberToRemove) return;
@@ -173,34 +147,14 @@ export default function SharePage({ listId: propListId }) {
           members.map((member) => {
             const isYou = currentUser?.id === member.userId;
             return (
-              <ListItem
+              <MemberRow
                 key={member.userId}
-                secondaryAction={
-                  isOwner &&
-                  !isYou && (
-                    <IconButton
-                      edge="end"
-                      aria-label={`Remove ${member.username}`}
-                      onClick={() => setMemberToRemove(member)}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  )
-                }
-              >
-                <ListItemIcon>
-                  <PersonOutlineIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={
-                    <>
-                      {isYou ? "You" : member.username}
-                      {member.isOwner && <Chip label="Admin" size="small" />}
-                    </>
-                  }
-                  slotProps={{ primary: { variant: "h4" } }}
-                />
-              </ListItem>
+                username={member.username}
+                isYou={isYou}
+                isOwner={member.isOwner}
+                canRemove={isOwner && !isYou}
+                onRemove={() => setMemberToRemove(member)}
+              />
             );
           })
         )}
@@ -239,7 +193,7 @@ export default function SharePage({ listId: propListId }) {
           onClose={() => setAddModalOpen(false)}
           listId={activeListId}
           memberIds={members.map((m) => m.userId)}
-          onShared={loadPageData}
+          onShared={reload}
         />
       )}
 

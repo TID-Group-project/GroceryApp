@@ -33,6 +33,7 @@ function ItemInput({ onAdd, suggestions = [] }) {
       <Autocomplete
         id="item-name"
         freeSolo // the user may also type a new name
+        disableClearable // no × button: our + takes its place, so MUI should not leave empty space for the ×
         openOnFocus // show the recent items as soon as the field is tapped
         options={suggestions}
         groupBy={() => "Recent items"} // the label above the list
