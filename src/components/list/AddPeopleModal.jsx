@@ -115,7 +115,7 @@ function AddPeopleModal({ open, onClose, listId, memberIds, onShared }) {
       <Button
         fullWidth
         disabled={selected.length === 0 || saving}
-        onClick={reloadSharing}
+        onClick={handleShare}
       >
         {saving ? "Sharing..." : "Share"}
       </Button>

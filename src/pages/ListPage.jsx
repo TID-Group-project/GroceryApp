@@ -187,7 +187,7 @@ function ListPage() {
           onClose={() => setAddPeopleOpen(false)}
           listId={listId}
           memberIds={members.map((m) => m.userId)}
-          onShared={handleShared}
+          onShared={reloadSharing}
         />
       )}
 
