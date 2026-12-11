@@ -1,6 +1,6 @@
 // Home screen. Greets the user, shows all of their lists (own and shared with them),
 // and lets them add, rename, delete or leave a list.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
@@ -14,20 +14,15 @@ import ConfirmModal from "../components/common/ConfirmModal.jsx";
 import ListCard from "../components/list/ListCard.jsx";
 import ListMenu from "../components/list/ListMenu.jsx";
 import ListNameModal from "../components/list/ListNameModal.jsx";
-import {
-  loadAllUserLists,
-  deleteList,
-  addList,
-  renameList,
-} from "../services/listService.js";
+import { deleteList, addList, renameList } from "../services/listService.js";
 import { leaveList } from "../services/memberService.js";
 import { logout, getCurrentUser } from "../services/authService.js";
+import { useLists } from "../hooks/useLists.js";
 
 function HomePage() {
   const navigate = useNavigate();
 
-  const [lists, setLists] = useState([]); // plain objects from loadAllUserLists
-  const [pageError, setPageError] = useState("");
+  const { lists, setLists, loading, error: pageError } = useLists();
 
   const [newListOpen, setNewListOpen] = useState(false); // "New list" pop-up
 
@@ -53,18 +48,6 @@ function HomePage() {
 
     navigate("/", { replace: true });
   }
-
-  // Load the lists once, when the page opens.
-  useEffect(() => {
-    async function load() {
-      try {
-        setLists(await loadAllUserLists());
-      } catch {
-        setPageError("Could not load your lists. Try again.");
-      }
-    }
-    load();
-  }, []);
 
   // opens the "New list" pop-up.
   function openNewList(event) {
@@ -142,8 +125,9 @@ function HomePage() {
       </Button>
 
       {pageError && <Alert severity="error">{pageError}</Alert>}
+      {loading && <Typography variant="body1">Loading…</Typography>}
 
-      {!pageError && lists.length === 0 && (
+      {!pageError && !loading && lists.length === 0 && (
         <Typography variant="body1" color="text.secondary">
           You have no lists yet. Add your first one above.
         </Typography>

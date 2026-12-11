@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
@@ -17,9 +17,8 @@ import ConfirmModal from "../components/common/ConfirmModal";
 import AddPeopleModal from "../components/list/AddPeopleModal";
 import { getCurrentUser } from "../services/authService";
 import MemberRow from "../components/list/sharing/MemberRow";
-import { getListDetails } from "../services/listService";
+import { useMembers } from "../hooks/useMembers";
 import {
-  getListMembers,
   removeMemberFromList,
   removeAllOtherMembers,
   leaveList,
@@ -31,11 +30,16 @@ export default function SharePage({ listId: propListId }) {
   const activeListId = propListId || paramListId;
   const currentUser = getCurrentUser();
 
-  const [listName, setListName] = useState("");
-  const [ownerId, setOwnerId] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    listName,
+    ownerId,
+    members,
+    setMembers,
+    loading,
+    error,
+    setError,
+    reload,
+  } = useMembers(activeListId);
 
   // Which pop-ups are open
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -45,32 +49,6 @@ export default function SharePage({ listId: propListId }) {
 
   // Used by the confirm pop-ups
   const [submitting, setSubmitting] = useState(false);
-
-  async function loadPageData() {
-    try {
-      const [details, memberList] = await Promise.all([
-        getListDetails(activeListId),
-        getListMembers(activeListId),
-      ]);
-      setError(""); // data arrived: remove any old error
-      setListName(details.name);
-      setOwnerId(details.ownerId);
-      setMembers(memberList);
-    } catch (err) {
-      setError(err.message || "Could not load list members.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // load the list name and the members when the page opens
-  useEffect(() => {
-    async function load() {
-      await loadPageData();
-    }
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeListId]);
 
   async function handleConfirmRemove() {
     if (!memberToRemove) return;
@@ -160,7 +138,7 @@ export default function SharePage({ listId: propListId }) {
       )}
 
       {/* Current Members List */}
-      <List>
+      <List className="cards">
         {loading ? (
           <ListItem>
             <ListItemText primary="Loading members..." />
@@ -215,7 +193,7 @@ export default function SharePage({ listId: propListId }) {
           onClose={() => setAddModalOpen(false)}
           listId={activeListId}
           memberIds={members.map((m) => m.userId)}
-          onShared={loadPageData}
+          onShared={reload}
         />
       )}
 
