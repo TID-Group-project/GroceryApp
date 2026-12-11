@@ -59,7 +59,7 @@ function ListPage() {
   async function handleAdd(name) {
     setError("");
     try {
-      const item = await addItem(list, name);
+      const item = await addItem(listId, name);
       setItems((current) => putItem(current, item));
       setHistory((current) => rememberName(current, name));
     } catch {
@@ -142,7 +142,7 @@ function ListPage() {
 
   // show who bought an item only on a shared list
   const me = getCurrentUser();
-  const isOwner = list?.get("owner")?.id === me?.id;
+  const isOwner = list?.ownerId === me?.id;
 
   function boughtByLabel(item) {
     if (!isShared || !item.done) return "";

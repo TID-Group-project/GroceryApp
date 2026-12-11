@@ -1,6 +1,6 @@
 // Loads the name, the owner and the members of one list, for the members page.
 import { useEffect, useState } from "react";
-import { getListDetails } from "../services/listService";
+import { loadList } from "../services/listService";
 import { getListMembers } from "../services/memberService";
 
 export function useMembers(listId) {
@@ -13,7 +13,7 @@ export function useMembers(listId) {
   async function reload() {
     try {
       const [details, memberList] = await Promise.all([
-        getListDetails(listId),
+        loadList(listId),
         getListMembers(listId),
       ]);
       setError(""); // data arrived: remove any old error

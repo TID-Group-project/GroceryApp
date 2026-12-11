@@ -5,18 +5,18 @@ import { loadAllItems } from "./itemService.js";
 const List = Parse.Object.extend("List");
 const ListMember = Parse.Object.extend("ListMember");
 
-export async function loadList(listId) {
-  return new Parse.Query(List).get(listId);
-}
-
-// Fetches the list's title and owner ID, as a plain object
-export async function getListDetails(listId) {
-  const list = await loadList(listId);
+// a list as the pages want it: a plain object, not a Parse object
+function toList(list) {
   return {
     id: list.id,
     name: list.get("name"),
     ownerId: list.get("owner")?.id ?? null,
   };
+}
+
+// one list: { id, name, ownerId }
+export async function loadList(listId) {
+  return toList(await new Parse.Query(List).get(listId));
 }
 
 export async function addList(name) {
@@ -27,7 +27,14 @@ export async function addList(name) {
   list.set("owner", currentUser);
   list.setACL(new Parse.ACL(currentUser));
 
-  return list.save();
+  // the same shape as the lists of loadAllUserLists, so the home screen can show it as it is
+  return {
+    ...toList(await list.save()),
+    isShared: false,
+    isOwner: true,
+    memberCount: 0,
+    memberRecordId: null,
+  };
 }
 
 // Changes the name of a list.
