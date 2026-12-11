@@ -1,9 +1,20 @@
-// Loads one list: its items, its history and its members.
+// Loads one list: its items, its history and its members,
+// and has the actions on the items (add, delete, clear bought, check).
 // On a shared list it loads the items again every 5 seconds (polling).
 import { useEffect, useState } from "react";
 import { loadList } from "../services/listService";
-import { loadItems, loadHistory } from "../services/itemService";
+import {
+  loadItems,
+  loadHistory,
+  addItem,
+  deleteItems,
+  setDone,
+  sameName,
+  putItem,
+  rememberName,
+} from "../services/itemService";
 import { getListMembers } from "../services/memberService";
+import { getCurrentUser } from "../services/authService";
 
 export function useList(listId) {
   const [list, setList] = useState(null); // { id, name, ownerId }
@@ -13,6 +24,9 @@ export function useList(listId) {
   const [members, setMembers] = useState([]); // people on this list (owner included)
   const [error, setError] = useState("");
   const isShared = members.length > 1; // owner + at least one other person
+
+  const currentUser = getCurrentUser(); // { id, username }
+  const isOwner = list?.ownerId === currentUser?.id;
 
   // load the list, its items, its history and its members when the page opens
   useEffect(() => {
@@ -69,18 +83,103 @@ export function useList(listId) {
     }
   }
 
+  // ---- actions on the items ----
+
+  async function handleAdd(name) {
+    setError("");
+    try {
+      const item = await addItem(listId, name);
+      setItems((current) => putItem(current, item));
+      setHistory((current) => rememberName(current, name));
+    } catch {
+      setError("Could not add the item. Try again.");
+    }
+  }
+
+  async function handleDelete(id) {
+    setError("");
+    const previousItems = items;
+    setItems((current) => current.filter((item) => item.id !== id));
+    try {
+      await deleteItems([id]); // one item: a list with one id
+    } catch {
+      setItems(previousItems);
+      setError("Could not delete the item. Try again.");
+    }
+  }
+
+  // remove all the checked items at once
+  async function handleClearBought() {
+    setError("");
+    const ids = items.filter((item) => item.done).map((item) => item.id);
+    if (ids.length === 0) return;
+
+    const previousItems = items;
+    setItems((current) => current.filter((item) => !item.done));
+    try {
+      await deleteItems(ids);
+    } catch {
+      setItems(previousItems); // saving failed: put them back
+      setError("Could not clear the bought items. Try again.");
+    }
+  }
+
+  async function handleToggle(id, done) {
+    setError("");
+    const previousItems = items;
+
+    // show the change at once, then save it
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              done,
+              checkedById: done ? (currentUser?.id ?? "") : "",
+              checkedByName: done ? (currentUser?.username ?? "") : "",
+            }
+          : item,
+      ),
+    );
+
+    try {
+      await setDone(id, done);
+    } catch {
+      setItems(previousItems); // saving failed: put everything back as it was
+      setError("Could not update the item. Try again.");
+    }
+  }
+
+  // ---- values the page shows ----
+
+  // suggest the names of this list that are not on the list now
+  // (an item on the list is not suggested, whether it is checked or not)
+  const suggestions = history.filter(
+    (name) => !items.some((item) => sameName(item.name, name)),
+  );
+
+  // show who bought an item only on a shared list
+  function boughtByLabel(item) {
+    if (!isShared || !item.done) return "";
+    return item.checkedById === currentUser?.id ? "You" : item.checkedByName;
+  }
+
   return {
     list,
     listName,
     setListName,
     items,
-    setItems,
-    history,
-    setHistory,
+    suggestions,
     members,
     isShared,
+    isOwner,
+    currentUser,
     error,
-    setError,
+    boughtByLabel,
+    handleAdd,
+    handleDelete,
+    handleClearBought,
+    handleToggle,
     reloadSharing,
   };
 }
