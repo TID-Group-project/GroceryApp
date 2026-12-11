@@ -6,7 +6,7 @@ import { loadItems, loadHistory } from "../services/itemService";
 import { getListMembers } from "../services/memberService";
 
 export function useList(listId) {
-  const [list, setList] = useState(null); // Parse List object
+  const [list, setList] = useState(null); // { id, name, ownerId }
   const [listName, setListName] = useState(""); // shown in the title, changes on rename
   const [items, setItems] = useState([]); // items on the list
   const [history, setHistory] = useState([]); // every name used in THIS list
@@ -21,12 +21,12 @@ export function useList(listId) {
         const loadedList = await loadList(listId);
         // the three requests run at the same time
         const [loadedItems, loadedHistory, loadedMembers] = await Promise.all([
-          loadItems(loadedList),
-          loadHistory(loadedList).catch(() => []), // no history is not a reason to fail
+          loadItems(listId),
+          loadHistory(listId).catch(() => []), // no history is not a reason to fail
           getListMembers(listId).catch(() => []), // no members is not a reason to fail
         ]);
         setList(loadedList);
-        setListName(loadedList.get("name"));
+        setListName(loadedList.name);
         setItems(loadedItems);
         setHistory(loadedHistory);
         setMembers(loadedMembers);
@@ -46,14 +46,14 @@ export function useList(listId) {
     const timer = setInterval(async () => {
       if (document.visibilityState !== "visible") return; // page not on screen: skip
       try {
-        setItems(await loadItems(list));
+        setItems(await loadItems(listId));
       } catch {
         // ignore: we try again in 5 seconds
       }
     }, 5000);
 
     return () => clearInterval(timer); // stop when the user leaves the page
-  }, [list, isShared]);
+  }, [list, isShared, listId]);
 
   // after sharing: load the list and the members again
   async function reloadSharing() {

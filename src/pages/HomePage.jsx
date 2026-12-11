@@ -165,17 +165,7 @@ function HomePage() {
           errorMessage="Could not create the list. Try again."
           onSave={async (name) => {
             const newList = await addList(name);
-            setLists((current) => [
-              {
-                id: newList.id,
-                name,
-                isShared: false,
-                isOwner: true,
-                memberCount: 0,
-                memberRecordId: null,
-              },
-              ...current,
-            ]); // newest list on top
+            setLists((current) => [newList, ...current]); // newest list on top
           }}
         />
       )}
