@@ -9,9 +9,9 @@ import Link from "@mui/material/Link";
 import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
-import Button from "../../components/common/Button";
-import TextInput from "../../components/common/TextInput";
-import { login, register } from "../../services/authService";
+import Button from "../components/common/Button";
+import TextInput from "../components/common/TextInput";
+import { login, register } from "../services/authService";
 
 // Short passwords are easy to guess; 6 is also the minimum we tell users.
 const MIN_PASSWORD_LENGTH = 6;
