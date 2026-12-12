@@ -9,7 +9,7 @@ import Button from "../components/common/Button";
 import ConfirmModal from "../components/common/ConfirmModal";
 import PageStatus from "../components/common/PageStatus";
 import TopBar from "../components/common/TopBar";
-import AddPeopleModal from "../components/list/AddPeopleModal";
+import AddPeopleModal from "../components/list/sharing/AddPeopleModal";
 import AddPeopleButton from "../components/list/sharing/AddPeopleButton";
 import MemberList from "../components/list/sharing/MemberList";
 import { LEAVE_LIST_TEXT } from "../components/list/messages";

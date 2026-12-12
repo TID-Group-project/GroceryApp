@@ -9,7 +9,7 @@ import PageStatus from "../components/common/PageStatus";
 import TopBar from "../components/common/TopBar";
 import ListHeader from "../components/list/ListHeader";
 import ListNameModal from "../components/list/ListNameModal";
-import AddPeopleModal from "../components/list/AddPeopleModal";
+import AddPeopleModal from "../components/list/sharing/AddPeopleModal";
 import ItemInput from "../components/list/items/ItemInput";
 import ItemSection from "../components/list/items/ItemSection";
 import SharingRow from "../components/list/sharing/SharingRow";
