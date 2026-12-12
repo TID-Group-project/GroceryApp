@@ -10,11 +10,24 @@ import {
   deleteItems,
   setDone,
   sameName,
-  putItem,
-  rememberName,
 } from "../services/itemService";
 import { getListMembers } from "../services/memberService";
 import { getCurrentUser } from "../services/authService";
+
+// Two small helpers for the arrays in this hook. They only change data in memory,
+// so they live here and not in itemService (which talks to Back4App).
+
+// put the item in the list: replace it if it is already there, else add it at the bottom
+function putItem(items, item) {
+  return items.some((i) => i.id === item.id)
+    ? items.map((i) => (i.id === item.id ? item : i))
+    : [...items, item];
+}
+
+// add the name to the front of the history, unless it is there already (any case)
+function rememberName(history, name) {
+  return history.some((n) => sameName(n, name)) ? history : [name, ...history];
+}
 
 export function useList(listId) {
   const [list, setList] = useState(null); // { id, name, ownerId }

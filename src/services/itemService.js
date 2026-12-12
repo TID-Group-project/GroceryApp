@@ -106,15 +106,3 @@ export async function deleteItems(ids) {
   });
   await Parse.Object.saveAll(items);
 }
-
-// replace the item if it is already there, else add it at the bottom
-export function putItem(items, item) {
-  return items.some((i) => i.id === item.id)
-    ? items.map((i) => (i.id === item.id ? item : i))
-    : [...items, item];
-}
-
-// add the name to the front of the history, unless it is there already
-export function rememberName(history, name) {
-  return history.some((n) => sameName(n, name)) ? history : [name, ...history];
-}
