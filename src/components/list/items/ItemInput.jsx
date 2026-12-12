@@ -10,6 +10,8 @@ import Typography from "@mui/material/Typography";
 import AddIcon from "@mui/icons-material/Add";
 import HistoryIcon from "@mui/icons-material/History";
 
+const MAX_ITEM_NAME_LENGTH = 40; // a grocery name never needs more
+
 function ItemInput({ onAdd, suggestions = [] }) {
   const [inputValue, setInputValue] = useState(""); // what the user typed
   const [error, setError] = useState("");
@@ -80,6 +82,11 @@ function ItemInput({ onAdd, suggestions = [] }) {
                       <AddIcon color="primary" />
                     </IconButton>
                   ),
+                },
+                // the real <input>: keep what Autocomplete puts here, and add our limit
+                htmlInput: {
+                  ...slotProps?.htmlInput,
+                  maxLength: MAX_ITEM_NAME_LENGTH,
                 },
               }}
             />

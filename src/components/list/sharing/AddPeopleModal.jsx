@@ -9,11 +9,11 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import SearchIcon from "@mui/icons-material/Search";
-import Button from "../common/Button";
-import TextInput from "../common/TextInput";
-import Modal from "../common/Modal";
-import { addMembersToList } from "../../services/memberService";
-import { useAvailableUsers } from "../../hooks/useAvailableUsers";
+import Button from "../../common/Button";
+import TextInput from "../../common/TextInput";
+import Modal from "../../common/Modal";
+import { addMembersToList } from "../../../services/memberService";
+import { useAvailableUsers } from "../../../hooks/useAvailableUsers";
 
 //   memberIds   ids of the people already on the list (not shown in the search)
 //   onShared    called after sharing, so the page can reload its members
