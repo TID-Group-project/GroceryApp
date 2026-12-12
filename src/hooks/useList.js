@@ -111,12 +111,12 @@ export function useList(listId) {
 
   async function handleDelete(id) {
     setError("");
-    const previousItems = items;
+    const removed = items.find((item) => item.id === id);
     setItems((current) => current.filter((item) => item.id !== id));
     try {
       await deleteItems([id]); // one item: a list with one id
     } catch {
-      setItems(previousItems);
+      setItems((current) => putItem(current, removed)); // put back only this item
       setError("Could not delete the item. Try again.");
     }
   }
@@ -124,22 +124,21 @@ export function useList(listId) {
   // remove all the checked items at once
   async function handleClearBought() {
     setError("");
-    const ids = items.filter((item) => item.done).map((item) => item.id);
-    if (ids.length === 0) return;
+    const removed = items.filter((item) => item.done);
+    if (removed.length === 0) return;
 
-    const previousItems = items;
     setItems((current) => current.filter((item) => !item.done));
     try {
-      await deleteItems(ids);
+      await deleteItems(removed.map((item) => item.id));
     } catch {
-      setItems(previousItems); // saving failed: put them back
+      setItems((current) => [...current, ...removed]); // put back only these items
       setError("Could not clear the bought items. Try again.");
     }
   }
 
   async function handleToggle(id, done) {
     setError("");
-    const previousItems = items;
+    const before = items.find((item) => item.id === id);
 
     // show the change at once, then save it
     setItems((current) =>
@@ -158,7 +157,10 @@ export function useList(listId) {
     try {
       await setDone(id, done);
     } catch {
-      setItems(previousItems); // saving failed: put everything back as it was
+      // put back only this item as it was
+      setItems((current) =>
+        current.map((item) => (item.id === id ? before : item)),
+      );
       setError("Could not update the item. Try again.");
     }
   }
