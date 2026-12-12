@@ -19,7 +19,7 @@ function SharingRow({
 
   return (
     <Stack direction="row" sx={{ alignItems: "center", gap: 2 }}>
-      <Box sx={{ flex: 1, minWidth: 0, "& .MuiListItem-root": { mb: 0 } }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
         <SharedWithBar
           members={members}
           currentUserId={currentUserId}
