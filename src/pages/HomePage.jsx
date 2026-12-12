@@ -3,51 +3,64 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Typography from "@mui/material/Typography";
-import Alert from "@mui/material/Alert";
 import Container from "@mui/material/Container";
 import List from "@mui/material/List";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import Button from "../components/common/Button.jsx";
-import LabeledIconButton from "../components/common/LabeledIconButton.jsx";
 import ConfirmModal from "../components/common/ConfirmModal.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
+import LogoutButton from "../components/common/LogoutButton.jsx";
+import PageStatus from "../components/common/PageStatus.jsx";
 import ListCard from "../components/list/ListCard.jsx";
 import ListMenu from "../components/list/ListMenu.jsx";
 import ListNameModal from "../components/list/ListNameModal.jsx";
-import { deleteList, addList, renameList } from "../services/listService.js";
-import { leaveList } from "../services/memberService.js";
-import { logout, getCurrentUser } from "../services/authService.js";
+import { LEAVE_LIST_TEXT } from "../components/list/messages.js";
+import { getCurrentUser } from "../services/authService.js";
 import { useLists } from "../hooks/useLists.js";
+
+// the texts of the Delete (owner) or Leave (member) pop-up
+function confirmTexts(list) {
+  if (!list?.isOwner) {
+    return {
+      title: `Leave “${list?.name ?? ""}”?`,
+      text: LEAVE_LIST_TEXT,
+      confirmLabel: "Leave",
+      busyLabel: "Leaving…",
+      color: "primary",
+    };
+  }
+  const people = list.memberCount ?? 0;
+  return {
+    title: `Delete “${list.name}”?`,
+    text:
+      people > 0
+        ? `This list is shared with ${people} ${people === 1 ? "person" : "people"}. Deleting it removes it and its items for everyone.`
+        : "Deleting it removes the list and its items. This can't be undone.",
+    confirmLabel: "Delete",
+    busyLabel: "Deleting…",
+    color: "error",
+  };
+}
 
 function HomePage() {
   const navigate = useNavigate();
+  const { lists, loading, error, createList, rename, deleteOrLeave } =
+    useLists();
 
-  const { lists, setLists, loading, error: pageError } = useLists();
-
+  // Which pop-up or menu is open
   const [newListOpen, setNewListOpen] = useState(false); // "New list" pop-up
-
-  // Used by the Delete / Leave pop-up.
-  const [modalError, setModalError] = useState("");
-  const [saving, setSaving] = useState(false);
-
   // The "⋯" menu: the button it hangs on, and the list it belongs to.
   // The list is kept when the menu closes, so the menu does not change while it fades out.
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [menuList, setMenuList] = useState(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false); // Delete or Leave
 
-  // The pop-up for Rename / Delete / Leave. `action` stays after closing, for the same reason.
-  const [action, setAction] = useState(null); // { type: "rename" | "delete" | "leave", list }
-  const [actionOpen, setActionOpen] = useState(false);
-
-  const [logoutOpen, setLogoutOpen] = useState(false); // "Log out?" pop-up
+  // Used by the Delete / Leave pop-up
+  const [saving, setSaving] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
 
   const username = getCurrentUser()?.username;
-
-  async function handleLogout() {
-    await logout();
-
-    navigate("/", { replace: true });
-  }
 
   // opens the "New list" pop-up.
   function openNewList(event) {
@@ -55,37 +68,33 @@ function HomePage() {
     setNewListOpen(true);
   }
 
-  // shows the "⋯" menu for a list.
   function openMenu(event, list) {
     setMenuAnchor(event.currentTarget);
     setMenuList(list);
   }
 
-  // The user chose Rename, Delete or Leave: close the menu and open the pop-up.
-  function startAction(type) {
+  // the user chose Rename, Delete or Leave: close the menu and open the pop-up
+  function openRename() {
     setMenuAnchor(null);
-    setModalError("");
-    setAction({ type, list: menuList });
-    setActionOpen(true);
+    setRenameOpen(true);
   }
 
-  // handles Delete or Leave after the user confirms. Closes the pop-up.
-  async function handleConfirm() {
-    const { type, list } = action;
-    setModalError("");
+  function openConfirm() {
+    setMenuAnchor(null);
+    setConfirmError("");
+    setConfirmOpen(true);
+  }
 
+  // Delete or Leave, after the user confirms
+  async function handleConfirm() {
+    setConfirmError("");
     try {
       setSaving(true);
-      if (type === "delete") {
-        await deleteList(list.id);
-      } else {
-        await leaveList(list.id, list.memberRecordId);
-      }
-      setLists((current) => current.filter((item) => item.id !== list.id));
-      setActionOpen(false);
+      await deleteOrLeave(menuList);
+      setConfirmOpen(false);
     } catch {
-      setModalError(
-        type === "delete"
+      setConfirmError(
+        menuList.isOwner
           ? "Could not delete the list. Try again."
           : "Could not leave the list. Try again.",
       );
@@ -94,24 +103,9 @@ function HomePage() {
     }
   }
 
-  // Texts for the Delete / Leave pop-up
-  const target = action?.list;
-  const isDelete = action?.type === "delete";
-  const people = target?.memberCount ?? 0;
-  const confirmText = isDelete
-    ? people > 0
-      ? `This list is shared with ${people} ${people === 1 ? "person" : "people"}. Deleting it removes it and its items for everyone.`
-      : "Deleting it removes the list and its items. This can't be undone."
-    : "You won't see or edit this list anymore. The other members keep it.";
-
   return (
     <Container>
-      <LabeledIconButton
-        icon={<LogoutOutlinedIcon />}
-        label="Log out"
-        sx={{ alignSelf: "flex-end" }}
-        onClick={() => setLogoutOpen(true)}
-      />
+      <LogoutButton />
 
       <Typography variant="h1">Hello {username}</Typography>
 
@@ -124,13 +118,12 @@ function HomePage() {
         Add new list
       </Button>
 
-      {pageError && <Alert severity="error">{pageError}</Alert>}
-      {loading && <Typography variant="body1">Loading…</Typography>}
+      <PageStatus loading={loading} error={error} />
 
-      {!pageError && !loading && lists.length === 0 && (
-        <Typography variant="body1" color="text.secondary">
+      {!error && !loading && lists.length === 0 && (
+        <EmptyState>
           You have no lists yet. Add your first one above.
-        </Typography>
+        </EmptyState>
       )}
 
       <List className="cards">
@@ -149,9 +142,9 @@ function HomePage() {
         anchorEl={menuAnchor}
         isOwner={menuList?.isOwner}
         onClose={() => setMenuAnchor(null)}
-        onRename={() => startAction("rename")}
-        onDelete={() => startAction("delete")}
-        onLeave={() => startAction("leave")}
+        onRename={openRename}
+        onDelete={openConfirm}
+        onLeave={openConfirm}
       />
 
       {/* New list. Mounted only while open, so the field starts empty every time. */}
@@ -163,58 +156,32 @@ function HomePage() {
           submitLabel="Create"
           busyLabel="Creating…"
           errorMessage="Could not create the list. Try again."
-          onSave={async (name) => {
-            const newList = await addList(name);
-            setLists((current) => [newList, ...current]); // newest list on top
-          }}
+          onSave={createList}
         />
       )}
 
       {/* Rename. Mounted only while open, so the field starts with the current name. */}
-      {actionOpen && action?.type === "rename" && (
+      {renameOpen && (
         <ListNameModal
           open
-          onClose={() => setActionOpen(false)}
+          onClose={() => setRenameOpen(false)}
           title="Rename list"
-          initialName={action.list.name}
+          initialName={menuList.name}
           submitLabel="Save"
           busyLabel="Saving…"
           errorMessage="Could not rename the list. Try again."
-          onSave={async (name) => {
-            await renameList(action.list.id, name);
-            setLists((current) =>
-              current.map((list) =>
-                list.id === action.list.id ? { ...list, name } : list,
-              ),
-            );
-          }}
+          onSave={(name) => rename(menuList, name)}
         />
       )}
 
       {/* Delete (owner) or Leave (member) */}
       <ConfirmModal
-        open={actionOpen && action?.type !== "rename"}
-        onClose={() => setActionOpen(false)}
-        title={`${isDelete ? "Delete" : "Leave"} “${target?.name ?? ""}”?`}
-        text={confirmText}
-        confirmLabel={isDelete ? "Delete" : "Leave"}
-        busyLabel={isDelete ? "Deleting…" : "Leaving…"}
-        color={isDelete ? "error" : "primary"}
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        {...confirmTexts(menuList)}
         saving={saving}
-        error={modalError}
+        error={confirmError}
         onConfirm={handleConfirm}
-      />
-
-      {/* "Log out?" pop-up: shows who is logged in, so the user knows which account they leave */}
-      <ConfirmModal
-        open={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-        title="Log out?"
-        text={`You are logged in as ${username}.`}
-        confirmLabel="Log out"
-        busyLabel="Logging out…"
-        color="primary"
-        onConfirm={handleLogout}
       />
     </Container>
   );

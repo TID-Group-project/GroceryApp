@@ -4,7 +4,7 @@ import HomePage from "./pages/HomePage.jsx";
 import ListPage from "./pages/ListPage.jsx";
 import SharePage from "./pages/SharePage.jsx";
 import WelcomePage from "./pages/WelcomePage.jsx";
-import AuthForm from "./pages/auth/AuthForm.jsx";
+import AuthForm from "./pages/AuthForm.jsx";
 
 // Only logged-in users may see the page; everyone else goes to the start page.
 function RequireLogin({ children }) {
