@@ -2,6 +2,7 @@ import Parse from "./backend.js";
 import { findAll } from "./queryHelpers.js";
 
 const Item = Parse.Object.extend("Item");
+const List = Parse.Object.extend("List");
 
 // a row from the database, as the components want to see it
 function toItem(item) {
@@ -15,11 +16,23 @@ function toItem(item) {
   };
 }
 
+// two item names are the same, whatever the case
+export function sameName(a, b) {
+  return (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
+}
+
+// every row of this list, deleted ones too, oldest first
+export function loadAllItems(list) {
+  return findAll(
+    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
+  );
+}
+
 // the items that are on the list (the deleted ones are not)
-export async function loadItems(list) {
+export async function loadItems(listId) {
   const results = await findAll(
     new Parse.Query(Item)
-      .equalTo("list", list)
+      .equalTo("list", List.createWithoutData(listId))
       .notEqualTo("deleted", true) // also matches old rows with no value
       .include("checkedBy") // so we also get the name of who checked it
       .ascending("createdAt"),
@@ -30,34 +43,25 @@ export async function loadItems(list) {
 
 // names of every item ever added to THIS list, deleted ones too,
 // newest first, without repeated names
-export async function loadHistory(list) {
-  const results = await findAll(
-    new Parse.Query(Item).equalTo("list", list).descending("createdAt"),
-  );
+export async function loadHistory(listId) {
+  const list = List.createWithoutData(listId);
+  const results = (await loadAllItems(list)).reverse(); // newest first
 
-  const seen = new Set();
   const names = [];
   for (const item of results) {
     const name = item.get("name");
-    const key = name.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      names.push(name);
-    }
+    if (!names.some((n) => sameName(n, name))) names.push(name);
   }
   return names;
 }
 
-export async function addItem(list, name) {
-  const rows = await findAll(
-    new Parse.Query(Item).equalTo("list", list).ascending("createdAt"),
-  );
-
-  const sameName = rows.filter(
-    (row) => (row.get("name") ?? "").toLowerCase() === name.toLowerCase(),
-  );
+export async function addItem(listId, name) {
+  // load the list now, so the new item copies the members it has NOW, not when the page opened
+  const list = await new Parse.Query(List).get(listId);
+  const rows = await loadAllItems(list);
+  const matches = rows.filter((row) => sameName(row.get("name"), name));
   // if there are several, prefer the one that is still on the list
-  const existing = sameName.find((row) => !row.get("deleted")) ?? sameName[0];
+  const existing = matches.find((row) => !row.get("deleted")) ?? matches[0];
 
   // this list already had this name: bring that row back, do not make a new one
   if (existing) {
