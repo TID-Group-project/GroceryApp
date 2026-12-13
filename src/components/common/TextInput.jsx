@@ -2,6 +2,7 @@ import { useId } from "react";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
+import { tokens } from "../../style/tokens";
 
 //   label          text shown above the field (always visible)
 //   error          error message. Leave empty for no error.
@@ -28,7 +29,10 @@ function TextInput({ label, error = "", endAdornment, id, ...props }) {
         helperText={
           error ? (
             <>
-              <ErrorOutlinedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+              <ErrorOutlinedIcon
+                sx={{ fontSize: tokens.size.iconSmall }}
+                aria-hidden="true"
+              />
               <span role="alert">{error}</span>
             </>
           ) : undefined

@@ -2,6 +2,7 @@ import Link from "@mui/material/Link";
 import List from "@mui/material/List";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import EmptyState from "../../common/EmptyState";
 import ItemRow from "./ItemRow";
 
 function ItemSection({
@@ -12,11 +13,7 @@ function ItemSection({
   onClearBought,
 }) {
   if (items.length === 0) {
-    return (
-      <Typography variant="body1" color="text.secondary">
-        No items yet. Add your first one above.
-      </Typography>
-    );
+    return <EmptyState>No items yet. Add your first one above.</EmptyState>;
   }
 
   const nothingBought = !items.some((item) => item.done);

@@ -1,20 +1,20 @@
 export const tokens = {
   // colors
   color: {
-    primary: "#266B68",
-    primaryHover: "#1D5655",
-    onPrimary: "#FFFFFF",
-    primarySoft: "#D4E8E3", // tag
-    error: "#B53600",
-    errorHover: "#C05626",
-    onError: "#FFFFFF",
-    onyx: "#1B1B1B", // main text, focus ring
-    textMuted: "#5F6361",
-    border: "#7A7F7E",
-    background: "#FBF5EE", // cream page background
-    surface: "#F8F9FA", // list rows, pop-up, field fill
-    disabledBg: "#ECEFE8",
-    disabledText: "#6B706E",
+    primary: "#266969",
+    primaryHover: "#1C5050",
+    onPrimary: "#FBF9FA",
+    primarySoft: "#D4EBE4", // tag
+    error: "#B83700",
+    errorHover: "#9A2E00",
+    onError: "#FBF9FA",
+    onyx: "#141518", // main text, focus ring
+    textMuted: "#5D615F",
+    border: "#7A8580",
+    background: "#FBF5EE", // Warm Cream page background
+    surface: "#FBF9FA", // list rows, pop-up, field fill
+    disabledBg: "#D5DDD0",
+    disabledText: "#5D615F",
   },
 
   // spacing
